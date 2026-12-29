@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from math import ceil
 from typing import Any
 
-from .device import DeviceProfile
+from .device import DeviceProfile, FULL_FIELDS
 from .models import Inspection
 
 
@@ -55,7 +55,7 @@ def serialize_inspection(
         "score": inspection.score,
         "photo": _photo_payload(inspection, profile),
     }
-    return {field: values[field] for field in profile.fields}
+    return {field: values[field] for field in FULL_FIELDS}
 
 
 def serialize_page(
@@ -76,8 +76,8 @@ def serialize_page(
         },
         "device": {
             "tier": profile.tier,
-            "field_count": profile.field_count,
-            "field_names": list(profile.fields),
+            "field_count": len(FULL_FIELDS),
+            "field_names": list(FULL_FIELDS),
         },
         "filters": filters or {},
     }
