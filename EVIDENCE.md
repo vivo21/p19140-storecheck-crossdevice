@@ -72,7 +72,7 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 
 - 设备：`verifier/test_device.py:36`、`:45`、`:62`、`:73`、`:89`。
 - 图片：`verifier/test_media.py:19`、`:29`、`:58`、`:69`、`:84`。
-- 布局交互：`verifier/web/layout.test.tsx:152`、`:161`、`:179`、`:191`、`:199`，`interaction.test.tsx:87`。
+- 布局交互：`verifier/web/layout.test.tsx:267`、`:279`、`:304`、`:319`、`:330`，`interaction.test.tsx:95`。
 - 回归通过：`verifier/test_regression.py:21`、`:37`、`:49`、`:63`、`:78`。
 
 ## 4. 参考解与替代解
@@ -149,14 +149,14 @@ DATABASE_URL=... bash verifier/run.sh
 
 | 文件:行 | 测试名 |
 |---|---|
-| `layout.test.tsx:152` | 375px 底部 tab、隐藏顶栏 |
-| `layout.test.tsx:161` | 768–1199px 侧栏、隐藏顶栏 |
-| `layout.test.tsx:172` | 桌面顶栏与三个入口 |
-| `layout.test.tsx:179` | 1/2/4 列栅格 |
-| `layout.test.tsx:191` | `overflow-x: clip`、`max-width:100%`、img 约束 |
-| `layout.test.tsx:199` | `--touch-target: 44px` 与控件最小尺寸 |
-| `interaction.test.tsx:75` | 点击卡片打开抽屉，Escape 关闭 |
-| `interaction.test.tsx:87` | 减少动效 class 与 CSS 规则 |
+| `layout.test.tsx:267` | 375px 底部 tab、隐藏顶栏（按 `data-nav` 元素与解析后的 CSS 判断） |
+| `layout.test.tsx:279` | 768–1199px 侧栏、隐藏顶栏（按 `data-nav` 元素与解析后的 CSS 判断） |
+| `layout.test.tsx:293` | 桌面顶栏与三个 `.nav-item` 入口 |
+| `layout.test.tsx:304` | 从卡片祖先定位栅格，按 1/2/4 列判断 |
+| `layout.test.tsx:319` | `overflow-x: clip`、`max-width:100%`、根节点与 `img` 约束 |
+| `layout.test.tsx:330` | 按钮/输入解析后的最小高度与关闭控件最小宽高均 ≥44px（44/48 均可） |
+| `interaction.test.tsx:81` | 点击卡片打开 `role=dialog` 抽屉，Escape 关闭 |
+| `interaction.test.tsx:95` | `.reduced-motion` 根节点标记与 CSS 规则 |
 
 ### 回归 5 例（`verifier/test_regression.py`）
 
@@ -208,13 +208,13 @@ DATABASE_URL=... storecheck/.venv/Scripts/python.exe scripts/capture_evidence.py
 - `migrations/001_storecheck.sql` 的 SHA-256：`48225977a238c79c2c7e591fbeb458a564b1c967feacebe51c7a61cc9aa4d9a3`。
 - 5 张源图 SHA-256 与字节数见 `evidence/media-source-sha256.txt`。
 - 源文件计数命令在 `evidence/source-count.txt` 与 `evidence/source-count-reference.txt`；基线 21，参考/替代 27。
-- `sha256sum -c MANIFEST.sha256` 与 `sha256sum -c verifier/MANIFEST.sha256` 的实跑结果：见 `evidence/runs/manifest-check.txt`（均 0 失败）。
+- `sha256sum -c MANIFEST.sha256` 与 `sha256sum -c verifier/MANIFEST.sha256` 的实跑结果：见 `evidence/runs/manifest-check.txt`（第 2 轮修复后为 548 项与 7 项，均 0 失败）。
 
 ## 9. 尚未完成的独立项
 
 订单 AC3 要求“verifier 由工程师独立设计复核”。AI 已完成可自动验证的设计、正反例、规避拦截与真实浏览器证据；**独立人类工程师的复核签核未由 AI 冒充完成**，交接见任务目录 `human-review.json` 与 `human-review.md`。因此当前状态为“代码与证据冻结，待独立审查与人工签核”，未向平台提交 solution。
 
-## 10. 公开仓库全新克隆复验
+## 10. 公开仓库全新克隆复验（第 1 轮 commit `7220eac`）
 
 公开仓库：`https://github.com/vivo21/p19140-storecheck-crossdevice`，默认分支 `review-p19140`，无 `main`。
 
@@ -237,3 +237,61 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 - `solver-p19140` 干净克隆：1 个 commit、79 个跟踪文件、0 个 `solution/verifier/evidence` 或凭据路径、应用源文件 21 个；`evidence/runs/fresh-clone-solver-tree.txt`。
 
 匿名访问：`git -c credential.helper= ls-remote`、`codeload.github.com/.../tar.gz/refs/heads/review-p19140`、`github.com/.../blob/review-p19140/TASK.md`、`raw.githubusercontent.com/.../review-p19140/TASK.md` 均成功（HTTP 200 或 ls-remote exit 0）。
+
+以上是第 1 轮受审快照的在线安装复验；第 2 轮改为自包含离线安装并重新复跑，见 §11。
+
+## 11. 第 1 轮缺陷修复：`全程离线`
+
+审查缺陷：仓库无离线 Python/npm 依赖，空缓存安装失败。已新增 `offline/` 并纳入 `review-p19140`：
+
+- `offline/wheels/`：32 个 Python 3.13.14 / Windows x86_64 wheel（50.8MB），覆盖 `requirements-dev.txt` 的全部传递依赖。
+- `offline/npm-cache/_cacache/`：370 个缓存文件（19.7MB），由 `storecheck/web/package-lock.json` 精确生成。
+- `offline/bootstrap.sh`：`pip install --no-index --find-links offline/wheels` + `npm ci --offline --cache .offline/npm-cache` + `npm run build`；`verifier/run.sh` 在依赖缺失时自动调用它。
+- `offline/README.md`：一条命令安装与等价手动离线命令。
+
+离线复验在本地干净克隆 `fresh2/offline-clone` 上进行，设置 `HTTP_PROXY`/`HTTPS_PROXY` 指向不可用地址，仅使用仓库内 wheel 与 npm 缓存；不以下载浏览器二进制。
+
+命令：
+
+```text
+export PATH=<node22>:$PATH
+export PYTHON=<python3.13.14>
+export HTTP_PROXY=http://127.0.0.1:9
+export HTTPS_PROXY=http://127.0.0.1:9
+export NO_PROXY=127.0.0.1,localhost
+bash offline/bootstrap.sh
+DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_review2 bash verifier/run.sh
+```
+
+实际结果（原始输出 `evidence/offline/install.txt`）：安装/构建以 `StoreCheck offline dependencies installed and frontend built.` 结束，exit 0。随后：
+
+| 被测树 | 后端 | 前端 | 结果 | 原始日志 |
+|---|---:|---:|---|---|
+| 基线 | 10 failed / 7 passed | 6 failed / 2 passed | 16F/9P，exit 1 | `evidence/offline/baseline.txt` |
+| `solution/adapt.patch` | 17 passed | 8 passed | 25/25，exit 0 | `evidence/offline/adapt.txt` |
+| `solution/alt.patch` | 17 passed | 8 passed | 25/25，exit 0 | `evidence/offline/alt.txt` |
+| `css-only.patch` | 4 failed / 13 passed | 8 passed | 21/25，exit 1 | `evidence/offline/evade-1.txt` |
+| `ua-only.patch` | 1 failed / 16 passed | 8 passed | 24/25，exit 1 | `evidence/offline/evade-2.txt` |
+| `fixed-image.patch` | 2 failed / 15 passed | 8 passed | 23/25，exit 1 | `evidence/offline/evade-3.txt` |
+
+空缓存反例与正向结果独立复核：`pip install --no-index -r requirements-dev.txt` 在空缓存失败（第 1 轮原始输出）；现在 `offline/bootstrap.sh` 指定 `--no-index --find-links offline/wheels`；`npm ci --offline` 指定仓库内缓存。外部包源不可达时仍完成全部安装与测试。
+
+## 12. 第 1 轮缺陷修复：触控目标误杀与私有选择器
+
+审查缺陷：`TASK.md` 只要求控件至少 44px，旧 verifier 硬编码 `--touch-target: 44px`；同时依赖未公开的 `.app-shell`、`.inspection-grid`、`inspection-card-600`、`inspection-drawer` 等私有钩子，导致 48px 合规实现与内部重命名实现被误杀。
+
+修复：
+
+- `TASK.md` 明确“44px 及以上均可、不限定 CSS 变量名/类名”，并公开抽屉 `role="dialog"`/名称、关闭按钮名称、登录入口文案与登录层行为。
+- `verifier/web/layout.test.tsx`：用 `data-nav`/`.nav-item`/角色/可访问名称定位，从卡片祖先解析栅格，读取 CSS 自定义属性并递归解析 `var()`，只要求实际声明解析后的最小高度或宽度 `>=44px`；不再匹配字面 44px。
+- `verifier/web/interaction.test.tsx`：用 `role="dialog"` + 名称、按钮文本与 `.reduced-motion`/CSS 规则断言，不再使用私有 `data-testid`。
+- 新增 `solution/compliance/touch48-renamed.patch` 与 `touch48-renamed` 分支：`--touch-target` 改为 `48px`，同时改名 `.suite-shell`、`.record-board`、`.record-card`、`.close-action`、`.desktop-bar`、`.rail-nav`、`.tab-bar`，并改名 `data-testid`。
+
+修复前/后实际复现（同一 48px-only 实现，`touch48-only` worktree）：
+
+- 旧 verifier（commit `7220eac` 的测试）：`Test Files 1 failed | 1 passed (2)`、`Tests 1 failed | 7 passed (8)`，失败名称“触控目标：按钮、导航、输入与关闭控件至少 44px”，exit 1；`evidence/offline/touch48-old-verifier.txt`。
+- 新 verifier（当前测试）：`Test Files 2 passed (2)`、`Tests 8 passed (8)`，exit 0；`evidence/offline/touch48-new-verifier.txt`。
+
+合规变体完整 25 例：后端 `17 passed`、前端 `8 passed`（`evidence/offline/touch48-verifier.txt`，`touch48-renamed`）。真实 Edge（375×812、768×1024、1440×900）读数：6/9/12 字段、1/2/4 列、`scrollWidth` 等于视口、可视控件最小高度 48px、手机首图 320.webp、登录层最小边 48px、抽屉 Escape 关闭，`all_ok=true`；`evidence/offline/touch48-browser.json`。
+
+基线仍为 16F/9P，参考解与替代解仍各 25/25，三类规避仍分别 21/25、24/25、23/25（`evidence/offline/` 全套日志）；没有因放宽断言而放过不完整实现。

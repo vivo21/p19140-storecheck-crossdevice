@@ -1,0 +1,45 @@
+
+ RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/worktrees/touch48-only/storecheck/web
+
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：主视图保留顶栏导航与三个入口
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：根节点与图片都有宽度约束
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：按钮、导航、输入与关闭控件至少 44px
+   → expected false to be true // Object.is equality
+
+node.exe : ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+所在位置 行:11 字符: 10
++   $out = & "$nodeDir\node.exe" "node_modules\vitest\vitest.mjs" run t ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：按钮、导航、输入与关闭控件至少 44px
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/__verifier/layout.test.tsx:201:56
+    199|   it("触控目标：按钮、导航、输入与关闭控件至少 44px", async () => {
+    200|     await renderReady();
+    201|     expect(rootHas(":root", "--touch-target", "44px")).toBe(true);
+       |                                                        ^
+    202|     expect(rootHas("button", "min-height", "var(--touch-target)")).toB…
+    203|     expect(rootHas(".nav-item", "min-height", "var(--touch-target)")).…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 7 passed (8)
+   Start at  05:37:59
+   Duration  1.66s (transform 156ms, setup 263ms, collect 556ms, tests 345ms, environment 1.33s, prepare 236ms)
+

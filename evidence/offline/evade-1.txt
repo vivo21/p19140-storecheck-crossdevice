@@ -1,0 +1,102 @@
+
+> storecheck-web@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v5.4.14 building for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.46 kB │ gzip:  0.33 kB
+dist/assets/index-DLUImz0b.css    8.31 kB │ gzip:  2.48 kB
+dist/assets/index-CytWoo8k.js   154.43 kB │ gzip: 50.01 kB
+✓ built in 565ms
+bash.exe : INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+所在位置 行:13 字符: 10
++   $out = & 'C:\Program Files\Git\bin\bash.exe' -lc $c.cmd 2>&1 | Out- ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO  [alembic....PostgresqlImpl.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+=== backend verifier: 17 cases ===
+FF.FF............                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_mobile_user_agent_returns_lite_six_fields ________________
+
+client = <starlette.testclient.TestClient object at 0x0000025C5788EA50>
+
+    def test_mobile_user_agent_returns_lite_six_fields(client):
+        _, payload = _page(client, MOBILE_UA)
+        assert payload["device"]["tier"] == "lite"
+>       assert payload["device"]["field_count"] == 6
+E       assert 12 == 6
+
+test_device.py:39: AssertionError
+_____________ test_tablet_user_agent_returns_standard_nine_fields _____________
+
+client = <starlette.testclient.TestClient object at 0x0000025C5788EA50>
+
+    def test_tablet_user_agent_returns_standard_nine_fields(client):
+        _, payload = _page(client, TABLET_UA)
+        assert payload["device"]["tier"] == "standard"
+>       assert payload["device"]["field_count"] == 9
+E       assert 12 == 9
+
+test_device.py:48: AssertionError
+_______________ test_client_hint_takes_priority_over_user_agent _______________
+
+client = <starlette.testclient.TestClient object at 0x0000025C5788EA50>
+
+    def test_client_hint_takes_priority_over_user_agent(client):
+        _, payload = _page(
+            client,
+            DESKTOP_UA,
+            {"Sec-CH-UA-Mobile": "?1", "Sec-CH-UA-Platform": '"Windows"'},
+        )
+        assert payload["device"]["tier"] == "lite"
+>       assert payload["device"]["field_count"] == 6
+E       assert 12 == 6
+
+test_device.py:69: AssertionError
+__________________ test_save_data_downgrades_desktop_to_lite __________________
+
+client = <starlette.testclient.TestClient object at 0x0000025C5788EA50>
+
+    def test_save_data_downgrades_desktop_to_lite(client):
+        _, payload = _page(client, DESKTOP_UA, {"Save-Data": "on"})
+        assert payload["device"]["tier"] == "lite"
+>       assert payload["device"]["field_count"] == 6
+E       assert 12 == 6
+
+test_device.py:76: AssertionError
+============================== warnings summary ===============================
+..\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19140\fresh2\offline-clone\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED test_device.py::test_mobile_user_agent_returns_lite_six_fields - asser...
+FAILED test_device.py::test_tablet_user_agent_returns_standard_nine_fields - ...
+FAILED test_device.py::test_client_hint_takes_priority_over_user_agent - asse...
+FAILED test_device.py::test_save_data_downgrades_desktop_to_lite - assert 12 ...
+4 failed, 13 passed, 1 warning in 0.37s
+=== frontend verifier: 8 cases ===
+
+ RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/fresh2/offline-clone/storecheck/web
+
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：主视图保留顶栏导航与三个入口
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：根节点与图片都有宽度约束
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：按实际声明解析后最小宽高不低于 44px（44/48 等均可）
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  05:35:18
+   Duration  2.07s (transform 178ms, setup 299ms, collect 635ms, tests 897ms, environment 1.38s, prepare 228ms)
+

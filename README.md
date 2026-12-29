@@ -49,8 +49,9 @@ DATABASE_URL=<测试库连接串> bash verifier/run.sh
 - `solution-ref`：参考实现，基于基线并合入 `solution/adapt.patch` 的内容。
 - `alt-ref`：第二正确实现，使用 FastAPI 依赖做设备检测、容器查询做三档布局。
 - `evade-1` / `evade-2` / `evade-3`：只隐藏字段、只认 UA、固定 1080 图片。
-- `solver-p19140`：仅含 `TASK.md`、初始 `storecheck/`、`migrations/`、`alembic.ini` 与 `scripts/seed.mjs`；不含参考解、补丁、verifier 与证据，供做题者干净起跑。
+- `touch48-renamed`：48px 触控目标 + 重命名内部 DOM 钩子的合规变体；用于证明 verifier 不误杀不同正确实现。
+- `solver-p19140`：仅含 `TASK.md`、初始 `storecheck/`、`migrations/`、`alembic.ini`、`scripts/seed.mjs` 与离线依赖 `offline/`；不含参考解、补丁、verifier 与证据，供做题者干净起跑。
 
 ## 冻结状态
 
-代码与证据已冻结待独立 AI 审查；订单 AC3 要求 verifier 由独立工程师设计复核，该人工签核仍在工作台人工复核交接中，未由 AI 冒充完成。未向平台提交 solution。
+第 1 轮独立审查发现的两项高优先缺陷（离线依赖缺失、触控 verifier 误杀）已修复并重新冻结，待第 2 轮独立 AI 审查；订单 AC3 要求 verifier 由独立工程师设计复核，该人工签核仍在工作台人工复核交接中，未由 AI 冒充完成。未向平台提交 solution。

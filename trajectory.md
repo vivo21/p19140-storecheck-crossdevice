@@ -120,3 +120,5 @@ jsdom 不做真实排版，所以 8 个单元用例同时检查 DOM 结构、CSS
 - 替代解：`solution/alt.patch`，DI + 容器查询，25/25 通过；10 组请求 × 3 档响应 30/30 逐字段相等。
 - 规避：CSS-only 字段隐藏 21/25；只认 UA 24/25；固定 1080 图片 23/25。
 - 基线：16 failed / 9 passed，符合 5/5/6 的失败分布与 5 条回归全过。
+- 验证器泛化回归：48px 且重命名内部类名/testid 的合规变体 25/25；旧 verifier 对同一 48px 实现误报 1 项（`touch48-old-verifier.txt`），改为解析 CSS 变量数值与可访问契约后通过。
+- 离线复验：仅用 `offline/wheels` 与 `offline/npm-cache` 完成安装、构建并复跑全部矩阵；证据在 `evidence/offline/`。

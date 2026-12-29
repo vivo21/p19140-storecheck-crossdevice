@@ -1,0 +1,17 @@
+
+ RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/worktrees/touch48-only/storecheck/web
+
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：主视图保留顶栏导航与三个入口
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：根节点与图片都有宽度约束
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：按实际声明解析后最小宽高不低于 44px（44/48 等均可）
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  05:38:02
+   Duration  2.02s (transform 148ms, setup 256ms, collect 607ms, tests 841ms, environment 1.38s, prepare 236ms)
+

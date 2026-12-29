@@ -1,0 +1,83 @@
+{
+  "variant": "touch48-renamed",
+  "results": {
+    "desktop": {
+      "inner_width": 1440,
+      "scroll_width": 1440,
+      "nav": {
+        "topbar": "flex",
+        "sidebar": "none",
+        "bottom-tabs": "none"
+      },
+      "grid_columns": 4,
+      "fields": 12,
+      "img": "http://127.0.0.1:8240/api/media/warehouse/640.webp",
+      "min_w": 62,
+      "min_h": 44,
+      "under": [],
+      "name": "desktop",
+      "expected_columns": 4,
+      "expected_fields": 12,
+      "checks": {
+        "no_overflow": true,
+        "columns": true,
+        "fields": true,
+        "touch_44": true,
+        "nav": true
+      }
+    },
+    "tablet": {
+      "inner_width": 768,
+      "scroll_width": 768,
+      "nav": {
+        "topbar": "none",
+        "sidebar": "flex",
+        "bottom-tabs": "none"
+      },
+      "grid_columns": 2,
+      "fields": 9,
+      "img": "http://127.0.0.1:8240/api/media/warehouse/640.webp",
+      "min_w": 56.6,
+      "min_h": 48,
+      "under": [],
+      "name": "tablet",
+      "expected_columns": 2,
+      "expected_fields": 9,
+      "checks": {
+        "no_overflow": true,
+        "columns": true,
+        "fields": true,
+        "touch_44": true,
+        "nav": true
+      }
+    },
+    "mobile": {
+      "inner_width": 375,
+      "scroll_width": 375,
+      "nav": {
+        "topbar": "none",
+        "sidebar": "none",
+        "bottom-tabs": "flex"
+      },
+      "grid_columns": 1,
+      "fields": 6,
+      "img": "http://127.0.0.1:8240/api/media/warehouse/320.webp",
+      "min_w": 80,
+      "min_h": 48,
+      "under": [],
+      "name": "mobile",
+      "expected_columns": 1,
+      "expected_fields": 6,
+      "checks": {
+        "no_overflow": true,
+        "columns": true,
+        "fields": true,
+        "touch_44": true,
+        "nav": true
+      },
+      "login_min_side": 48,
+      "drawer_escape": true
+    }
+  },
+  "all_ok": true
+}

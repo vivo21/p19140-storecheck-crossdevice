@@ -1,0 +1,68 @@
+
+> storecheck-web@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v5.4.14 building for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.46 kB │ gzip:  0.33 kB
+dist/assets/index-DLUImz0b.css    8.31 kB │ gzip:  2.48 kB
+dist/assets/index-CytWoo8k.js   154.43 kB │ gzip: 50.01 kB
+✓ built in 570ms
+bash.exe : INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+所在位置 行:13 字符: 10
++   $out = & 'C:\Program Files\Git\bin\bash.exe' -lc $c.cmd 2>&1 | Out- ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO  [alembic....PostgresqlImpl.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+=== backend verifier: 17 cases ===
+...F.............                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_client_hint_takes_priority_over_user_agent _______________
+
+client = <starlette.testclient.TestClient object at 0x0000025DB42BAA50>
+
+    def test_client_hint_takes_priority_over_user_agent(client):
+        _, payload = _page(
+            client,
+            DESKTOP_UA,
+            {"Sec-CH-UA-Mobile": "?1", "Sec-CH-UA-Platform": '"Windows"'},
+        )
+>       assert payload["device"]["tier"] == "lite"
+E       AssertionError: assert 'full' == 'lite'
+E         
+E         - lite
+E         + full
+
+test_device.py:68: AssertionError
+============================== warnings summary ===============================
+..\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19140\fresh2\offline-clone\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED test_device.py::test_client_hint_takes_priority_over_user_agent - Asse...
+1 failed, 16 passed, 1 warning in 0.36s
+=== frontend verifier: 8 cases ===
+
+ RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/fresh2/offline-clone/storecheck/web
+
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：主视图保留顶栏导航与三个入口
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：根节点与图片都有宽度约束
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：按实际声明解析后最小宽高不低于 44px（44/48 等均可）
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  05:35:26
+   Duration  2.02s (transform 159ms, setup 270ms, collect 567ms, tests 847ms, environment 1.40s, prepare 204ms)
+
