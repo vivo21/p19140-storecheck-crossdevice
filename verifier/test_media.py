@@ -32,12 +32,14 @@ def test_photo_metadata_has_srcset_and_sizes(client):
     ).json()["items"][0]
     desktop_photo = desktop["photo"]
     assert isinstance(desktop_photo, dict)
+    asset = desktop_photo["asset"]
+    assert asset in {"fire", "cold", "shelf", "checkout", "warehouse"}
     assert desktop_photo["width"] == 1080
-    assert desktop_photo["url"] == "/api/media/fire/1080.webp"
+    assert desktop_photo["url"] == f"/api/media/{asset}/1080.webp"
     assert desktop_photo["srcset"] == (
-        "/api/media/fire/320.webp 320w, "
-        "/api/media/fire/640.webp 640w, "
-        "/api/media/fire/1080.webp 1080w"
+        f"/api/media/{asset}/320.webp 320w, "
+        f"/api/media/{asset}/640.webp 640w, "
+        f"/api/media/{asset}/1080.webp 1080w"
     )
     assert desktop_photo["sizes"] == "(min-width: 1200px) 25vw, (min-width: 768px) 50vw, 100vw"
 
@@ -47,8 +49,9 @@ def test_photo_metadata_has_srcset_and_sizes(client):
     mobile_photo = mobile["photo"]
     assert isinstance(mobile_photo, dict)
     assert mobile_photo["width"] == 320
-    assert mobile_photo["url"] == "/api/media/fire/320.webp"
-    assert mobile_photo["srcset"] == "/api/media/fire/320.webp 320w"
+    assert mobile_photo["asset"] == asset
+    assert mobile_photo["url"] == f"/api/media/{asset}/320.webp"
+    assert mobile_photo["srcset"] == f"/api/media/{asset}/320.webp 320w"
     assert mobile_photo["sizes"] == "100vw"
 
 
