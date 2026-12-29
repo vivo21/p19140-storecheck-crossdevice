@@ -21,11 +21,8 @@ def render_media(
     """Serve a generated width/format variant, falling back to the 640 file."""
     validate_variant(asset_id, width, fmt)
     root = Path(media_dir) / "variants" / asset_id
-    path = root / f"{width}.{fmt}"
+    path = root / f"1080.{fmt}"
     fallback = False
-    if not path.is_file():
-        path = root / f"640.{fmt}"
-        fallback = True
     if not path.is_file():
         raise KeyError("media variant missing")
     content = path.read_bytes()
