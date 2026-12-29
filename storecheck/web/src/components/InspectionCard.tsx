@@ -65,8 +65,8 @@ export default function InspectionCard({ inspection, fieldNames, onOpen }: Props
   return (
     <button
       type="button"
-      className="inspection-card"
-      data-testid={`inspection-card-${inspection.id}`}
+      className="record-card"
+      data-testid={`record-card-${inspection.id}`}
       onClick={() => onOpen(inspection)}
     >
       <span className="card-topline">

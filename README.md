@@ -1,0 +1,56 @@
+# StoreCheck 门店巡检看板跨端适配题包
+
+ClawHunt 问题 19140（中标 bid 120768）的完整交付。题目取自“门店巡检看板”跨端改造：桌面端 12 字段整包下发，窄屏横向溢出、导航变形、触控目标过小；要求改为服务端三档字段与图片宽度、前端三档布局与可达交互。
+
+## 交付清单
+
+| 路径 | 内容 |
+|---|---|
+| `TASK.md` | 做题者可见的任务说明、接口契约、验收口径 |
+| `trajectory.md` | 3 轮过程轨迹：设备与裁剪、图片变体、三断点布局 |
+| `storecheck/` | 初始工程（21 应用源文件），FastAPI 0.115 + SQLAlchemy 2 + Alembic + Pillow + React 18 + Vite |
+| `migrations/001_storecheck.sql` | PostgreSQL 建表 SQL，Alembic 迁移直接执行此文件 |
+| `solution/adapt.patch` | 参考解补丁（应用后 27 源文件） |
+| `solution/alt.patch` | 第二正确实现补丁（DI 设备依赖 + 容器查询布局） |
+| `solution/evasions/` | 三类规避实现补丁 |
+| `scripts/seed.mjs` | 固定 `SEED=20261224` 的确定性生成器，生成 3 区域、18 门店、5 类、600 条记录 |
+| `verifier/` | 5 个测试模块、25 个用例：设备 7 + 图片 5 + 布局交互 8 + 回归 5 |
+| `offline/` | 自包含离线依赖：32 个 Python wheel、npm 离线缓存与 `bootstrap.sh` |
+| `run.sh` / `verifier/run.sh` | 一键验收入口 |
+| `SOURCES.md` | 素材来源、合成数据声明、依赖许可证 |
+| `EVIDENCE.md` | 命令、期望、原始输出位置、测试行号与实测数字 |
+| `MANIFEST.sha256` | 顶层文件哈希清单 |
+| `verifier/MANIFEST.sha256` | 验收器文件哈希清单 |
+
+## 快速验证
+
+环境要求：PostgreSQL 17.6 在 `5433` 可连接；Python 3.13.14；Node.js 22.23.4。仓库不保存数据库口令，`DATABASE_URL` 由使用方显式设置。
+
+从仓库根目录离线安装依赖、构建前端，然后执行迁移和启动（不访问 PyPI/npm registry）：
+
+```text
+PYTHON=/path/to/python3.13.14 bash offline/bootstrap.sh
+cd storecheck
+.venv/Scripts/alembic upgrade head
+.venv/Scripts/python -m uvicorn app.main:app --port 8220
+```
+
+仓库根目录运行验收器：
+
+```text
+DATABASE_URL=<测试库连接串> bash verifier/run.sh
+```
+
+`verifier/run.sh` 先跑 17 个后端用例，再跑 8 个 jsdom 用例；总数为 25。当前参考补丁、替代补丁均为 25 passed，基线为 16 failed / 9 passed。
+
+## 分支
+
+- `review-p19140`：公开审查主分支，含基线工程、补丁、证据；不推送 `main`。
+- `solution-ref`：参考实现，基于基线并合入 `solution/adapt.patch` 的内容。
+- `alt-ref`：第二正确实现，使用 FastAPI 依赖做设备检测、容器查询做三档布局。
+- `evade-1` / `evade-2` / `evade-3`：只隐藏字段、只认 UA、固定 1080 图片。
+- `solver-p19140`：仅含 `TASK.md`、初始 `storecheck/`、`migrations/`、`alembic.ini` 与 `scripts/seed.mjs`；不含参考解、补丁、verifier 与证据，供做题者干净起跑。
+
+## 冻结状态
+
+代码与证据已冻结待独立 AI 审查；订单 AC3 要求 verifier 由独立工程师设计复核，该人工签核仍在工作台人工复核交接中，未由 AI 冒充完成。未向平台提交 solution。

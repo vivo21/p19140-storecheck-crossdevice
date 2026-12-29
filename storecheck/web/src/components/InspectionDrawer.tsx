@@ -28,14 +28,14 @@ export default function InspectionDrawer({ inspection, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label="巡检详情"
-        data-testid="inspection-drawer"
+        data-testid="detail-panel"
       >
         <div className="drawer-head">
           <div>
             <p className="eyebrow">巡检详情</p>
             <h2>{inspection.store_name}</h2>
           </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="关闭详情">
+          <button type="button" className="close-action" onClick={onClose} aria-label="关闭详情">
             关闭
           </button>
         </div>

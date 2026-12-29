@@ -40,7 +40,7 @@ export default function Navbar({ activeView, onSelect, token, manager, onLogin }
 
   return (
     <>
-      <header className="topbar" data-nav="topbar">
+      <header className="desktop-bar" data-nav="topbar">
         <Brand />
         <nav className="topnav" aria-label="主导航">{items}</nav>
         <button type="button" className="account-button" onClick={onLogin}>
@@ -48,12 +48,12 @@ export default function Navbar({ activeView, onSelect, token, manager, onLogin }
         </button>
       </header>
 
-      <aside className="sidebar" data-nav="sidebar" aria-label="侧栏导航">
+      <aside className="rail-nav" data-nav="sidebar" aria-label="侧栏导航">
         <Brand compact />
         <nav className="sidebar-nav" aria-label="主导航">{items}</nav>
       </aside>
 
-      <nav className="bottom-tabs" data-nav="bottom-tabs" aria-label="底部导航">
+      <nav className="tab-bar" data-nav="bottom-tabs" aria-label="底部导航">
         {items}
       </nav>
     </>

@@ -22,9 +22,9 @@ const item = {
   id: 600,
   code: "SC-0600",
   store_id: "ST-001",
-  store_name: "晨港中心店",
-  region: "东岸片区",
-  category: "消防设施",
+  store_name: "云帆社区店",
+  region: "西岭片区",
+  category: "仓储安全",
   status: "pending",
   priority: "normal",
   assignee: "林澄",
@@ -49,7 +49,7 @@ function mockFetch() {
     }
     if (url === "/api/inspections/600") {
       return new Response(
-        JSON.stringify({ ...item, notes: "已核对灭火器压力", store_address: "东岸片区临海路18号" }),
+        JSON.stringify({ ...item, notes: "已核对消防设施", store_address: "西岭片区潮声路33号" }),
         { status: 200 },
       );
     }
@@ -60,27 +60,35 @@ function mockFetch() {
   });
 }
 
+function findCard(): HTMLElement | undefined {
+  return screen
+    .getAllByRole("button")
+    .find((button) => (button.textContent ?? "").includes("云帆社区店"));
+}
+
 beforeEach(() => {
+  window.localStorage.clear();
   vi.stubGlobal("fetch", mockFetch());
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  // @ts-expect-error restoring the test-owned matchMedia shim
-  delete window.matchMedia;
+  window.localStorage.clear();
 });
 
 describe("抽屉与动效交互", () => {
   it("抽屉：点击记录打开，Escape 关闭", async () => {
     render(<App />);
-    const card = await screen.findByTestId("inspection-card-600");
-    fireEvent.click(card);
-    const drawer = await screen.findByTestId("inspection-drawer");
-    expect(drawer).toHaveAttribute("role", "dialog");
+    await waitFor(() => {
+      expect(findCard()).toBeTruthy();
+    });
+    fireEvent.click(findCard() as HTMLElement);
+    const drawer = await screen.findByRole("dialog", { name: "巡检详情" });
+    expect(drawer).toHaveAttribute("aria-modal", "true");
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => {
-      expect(screen.queryByTestId("inspection-drawer")).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "巡检详情" })).not.toBeInTheDocument();
     });
   });
 
@@ -98,8 +106,10 @@ describe("抽屉与动效交互", () => {
     }));
     try {
       const { container } = render(<App />);
-      await screen.findByTestId("inspection-card-600");
-      expect(container.querySelector(".app-shell")?.className).toContain("reduced-motion");
+      await waitFor(() => {
+        expect(findCard()).toBeTruthy();
+      });
+      expect(container.querySelector(".reduced-motion")).not.toBeNull();
       expect(cssText).toMatch(
         /\.reduced-motion[^\{]*\{[^}]*animation\s*:\s*none[^}]*transition\s*:\s*none/s,
       );

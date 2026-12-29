@@ -10,8 +10,8 @@ interface Props {
 export default function InspectionGrid({ items, fieldNames, onOpen }: Props) {
   return (
     <section
-      className="inspection-grid"
-      data-testid="inspection-grid"
+      className="record-board"
+      data-testid="record-board"
       aria-label="巡检记录"
     >
       {items.map((item) => (

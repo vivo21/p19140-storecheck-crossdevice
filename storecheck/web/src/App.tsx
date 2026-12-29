@@ -144,8 +144,8 @@ export default function App() {
 
   return (
     <div
-      className={`app-shell layout-root${reducedMotion ? " reduced-motion" : ""}`}
-      data-testid="app-shell"
+      className={`suite-shell layout-root${reducedMotion ? " reduced-motion" : ""}`}
+      data-testid="suite-shell"
     >
       <Navbar
         activeView={activeView}
