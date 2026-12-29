@@ -1,7 +1,8 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import postcss, { AtRule, Rule } from "postcss";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import postcss, { Rule } from "postcss";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "@app/App";
 
@@ -13,7 +14,6 @@ const allRules: Rule[] = [];
 cssRoot.walkRules((rule) => {
   allRules.push(rule);
 });
-const baseRules = allRules.filter((rule) => rule.parent?.type === "root");
 
 const cssVars: Record<string, string> = {};
 for (const rule of allRules) {
@@ -21,6 +21,38 @@ for (const rule of allRules) {
   rule.walkDecls((decl) => {
     if (decl.prop.startsWith("--")) cssVars[decl.prop] = decl.value.trim();
   });
+}
+
+interface BrowserProfile {
+  inner_width: number;
+  scroll_width: number;
+  body_scroll_width: number;
+  interactive_count: number;
+  min_width: number | null;
+  min_height: number | null;
+  under44: { label: string; width: number; height: number }[];
+}
+
+interface BrowserMetrics {
+  profiles: Record<string, BrowserProfile>;
+}
+
+let browserMetricsCache: BrowserMetrics | null = null;
+
+function browserMetrics(): BrowserMetrics {
+  if (browserMetricsCache) return browserMetricsCache;
+  const repoRoot = path.resolve(WEB_ROOT, "..", "..");
+  const probe = path.join(repoRoot, "verifier", "browser_probe.py");
+  const python = process.env.STORECHECK_PYTHON || "python";
+  const stdout = execFileSync(python, [probe], {
+    cwd: repoRoot,
+    env: process.env,
+    encoding: "utf-8",
+    timeout: 180000,
+    maxBuffer: 20 * 1024 * 1024,
+  });
+  browserMetricsCache = JSON.parse(stdout.trim()) as BrowserMetrics;
+  return browserMetricsCache;
 }
 
 const photo = {
@@ -115,7 +147,7 @@ function ruleMatches(rule: Rule, element: Element): boolean {
     try {
       if (element.matches(selector.trim())) return true;
     } catch {
-      // Pseudo-element or unsupported selector in jsdom: it cannot style this check.
+      // Pseudo-elements or selectors jsdom cannot evaluate cannot style this check.
     }
   }
   return false;
@@ -137,65 +169,43 @@ function resolveVars(input: string): string {
   return value.trim();
 }
 
-function pxValue(value: string | undefined): number | null {
-  if (!value) return null;
-  const matched = resolveVars(value).match(/^(-?\d+(?:\.\d+)?)px$/);
-  return matched ? Number(matched[1]) : null;
+function atRuleApplies(params: string, width: number): boolean {
+  const normalized = params.replace(/\s+/g, " ");
+  const minimums = [...normalized.matchAll(/min-width:\s*([0-9.]+)px/g)].map((match) =>
+    Number(match[1]),
+  );
+  const maximums = [...normalized.matchAll(/max-width:\s*([0-9.]+)px/g)].map((match) =>
+    Number(match[1]),
+  );
+  if (!minimums.length && !maximums.length) return false;
+  return minimums.every((value) => width >= value) && maximums.every((value) => width <= value);
 }
 
-function declaredValue(element: Element, property: string, rules: Rule[]): string | undefined {
-  let found: string | undefined;
-  for (const rule of rules) {
-    if (!ruleMatches(rule, element)) continue;
+function valueAtWidth(element: Element, width: number, property: string): string | undefined {
+  let value: string | undefined;
+  const applyRule = (rule: Rule) => {
+    if (!ruleMatches(rule, element)) return;
     rule.walkDecls(property, (decl) => {
-      found = decl.value;
+      value = decl.value;
     });
+  };
+  for (const node of cssRoot.nodes) {
+    if (node.type === "rule") {
+      applyRule(node);
+    } else if (
+      node.type === "atrule" &&
+      (node.name === "media" || node.name === "container") &&
+      atRuleApplies(node.params, width)
+    ) {
+      node.walkRules((rule) => applyRule(rule));
+    }
   }
-  return found;
-}
-
-function resolvedMinimumSize(element: Element, properties: string[]): number {
-  const values = properties
-    .map((property) => pxValue(declaredValue(element, property, baseRules)))
-    .filter((value): value is number => value !== null);
-  return values.length ? Math.max(...values) : 0;
-}
-
-function findAtRule(predicate: (params: string) => boolean): AtRule | undefined {
-  let found: AtRule | undefined;
-  cssRoot.walkAtRules((rule) => {
-    if (!found && predicate(rule.params.replace(/\s+/g, " "))) found = rule;
-  });
-  return found;
-}
-
-function displayInBlock(element: Element, block: AtRule | undefined): string | undefined {
-  if (!block) return undefined;
-  let found: string | undefined;
-  block.walkRules((rule) => {
-    if (!ruleMatches(rule, element)) return;
-    rule.walkDecls("display", (decl) => {
-      found = resolveVars(decl.value).toLowerCase();
-    });
-  });
-  return found;
-}
-
-function valueInBlock(element: Element, block: AtRule | undefined, property: string): string | undefined {
-  if (!block) return undefined;
-  let found: string | undefined;
-  block.walkRules((rule) => {
-    if (!ruleMatches(rule, element)) return;
-    rule.walkDecls(property, (decl) => {
-      found = resolveVars(decl.value);
-    });
-  });
-  return found;
+  return value === undefined ? undefined : resolveVars(value).toLowerCase();
 }
 
 function columnCount(value: string | undefined): number | null {
   if (!value) return null;
-  const normalized = resolveVars(value).toLowerCase().trim();
+  const normalized = value.toLowerCase().trim();
   const repeated = normalized.match(/^repeat\(\s*(\d+)\s*,/);
   if (repeated) return Number(repeated[1]);
   let depth = 0;
@@ -224,24 +234,17 @@ function findCard(): HTMLElement | undefined {
 function findGridAncestor(card: Element): Element | null {
   let current = card.parentElement;
   while (current) {
-    if (declaredValue(current, "grid-template-columns", allRules)) return current;
+    for (const rule of allRules) {
+      if (!ruleMatches(rule, current)) continue;
+      let declared = false;
+      rule.walkDecls("grid-template-columns", () => {
+        declared = true;
+      });
+      if (declared) return current;
+    }
     current = current.parentElement;
   }
   return null;
-}
-
-function hasRuleForTag(tag: string, property: string, valuePattern: RegExp): boolean {
-  return allRules.some((rule) => {
-    const mentionsTag = selectorList(rule).some((selector) =>
-      new RegExp(`(^|[\\s,>+~])${tag}(?=$|[\\s,.:#\\[])`).test(selector.trim()),
-    );
-    if (!mentionsTag) return false;
-    let matched = false;
-    rule.walkDecls(property, (decl) => {
-      if (valuePattern.test(resolveVars(decl.value))) matched = true;
-    });
-    return matched;
-  });
 }
 
 async function renderReady() {
@@ -267,38 +270,31 @@ describe("三档布局契约", () => {
   it("手机底栏：375px 断点显示底部 tab，隐藏顶栏", async () => {
     const { container } = await renderReady();
     const bottom = container.querySelector('[data-nav="bottom-tabs"]');
-    const topbar = container.querySelector('[data-nav="topbar"]');
     expect(bottom).not.toBeNull();
-    expect(topbar).not.toBeNull();
-    const mobile = findAtRule((params) => /max-width:\s*767px/.test(params));
-    expect(mobile, "缺少 767px 断点").toBeTruthy();
-    expect(displayInBlock(bottom as Element, mobile)).toBe("flex");
-    expect(displayInBlock(topbar as Element, mobile)).toBe("none");
+    expect(valueAtWidth(bottom as Element, 375, "display")).toBe("flex");
+    const topbar = container.querySelector('[data-nav="topbar"]');
+    if (topbar) expect(valueAtWidth(topbar, 375, "display")).toBe("none");
+    const sidebar = container.querySelector('[data-nav="sidebar"]');
+    if (sidebar) expect(valueAtWidth(sidebar, 375, "display")).toBe("none");
   });
 
   it("平板侧栏：768–1199px 显示侧栏并隐藏顶栏", async () => {
     const { container } = await renderReady();
     const sidebar = container.querySelector('[data-nav="sidebar"]');
-    const topbar = container.querySelector('[data-nav="topbar"]');
     expect(sidebar).not.toBeNull();
-    expect(topbar).not.toBeNull();
-    const tablet = findAtRule(
-      (params) => /min-width:\s*768px/.test(params) && /max-width:\s*1199px/.test(params),
-    );
-    expect(tablet, "缺少 768–1199px 断点").toBeTruthy();
-    expect(displayInBlock(sidebar as Element, tablet)).toBe("flex");
-    expect(displayInBlock(topbar as Element, tablet)).toBe("none");
+    expect(valueAtWidth(sidebar as Element, 768, "display")).toBe("flex");
+    const topbar = container.querySelector('[data-nav="topbar"]');
+    if (topbar) expect(valueAtWidth(topbar, 768, "display")).toBe("none");
+    const bottom = container.querySelector('[data-nav="bottom-tabs"]');
+    if (bottom) expect(valueAtWidth(bottom, 768, "display")).toBe("none");
   });
 
-  it("桌面顶栏：主视图保留顶栏导航与三个入口", async () => {
+  it("桌面顶栏：1440px 顶栏可见并保留三个入口", async () => {
     const { container } = await renderReady();
     const topbar = container.querySelector('[data-nav="topbar"]');
     expect(topbar).not.toBeNull();
+    expect(valueAtWidth(topbar as Element, 1440, "display")).toBe("flex");
     expect(topbar?.querySelectorAll(".nav-item").length).toBe(3);
-    const baseDisplay = declaredValue(topbar as Element, "display", baseRules);
-    expect(resolveVars(baseDisplay ?? "").toLowerCase()).toBe("flex");
-    const desktop = findAtRule((params) => /min-width:\s*1200px/.test(params));
-    if (desktop) expect(displayInBlock(topbar as Element, desktop)).toBe("flex");
   });
 
   it("栅格列数：手机 1 列、平板 2 列、桌面 4 列", async () => {
@@ -306,52 +302,41 @@ describe("三档布局契约", () => {
     const card = findCard() as Element;
     const grid = findGridAncestor(card);
     expect(grid, "未找到承载巡检卡片的栅格容器").not.toBeNull();
-    const mobile = findAtRule((params) => /max-width:\s*767px/.test(params));
-    const tablet = findAtRule(
-      (params) => /min-width:\s*768px/.test(params) && /max-width:\s*1199px/.test(params),
-    );
-    const desktop = findAtRule((params) => /min-width:\s*1200px/.test(params));
-    expect(columnCount(valueInBlock(grid as Element, mobile, "grid-template-columns"))).toBe(1);
-    expect(columnCount(valueInBlock(grid as Element, tablet, "grid-template-columns"))).toBe(2);
-    expect(columnCount(valueInBlock(grid as Element, desktop, "grid-template-columns"))).toBe(4);
+    expect(columnCount(valueAtWidth(grid as Element, 375, "grid-template-columns"))).toBe(1);
+    expect(columnCount(valueAtWidth(grid as Element, 768, "grid-template-columns"))).toBe(2);
+    expect(columnCount(valueAtWidth(grid as Element, 1440, "grid-template-columns"))).toBe(4);
   });
 
-  it("无横向溢出：根节点与图片都有宽度约束", async () => {
-    const { container } = await renderReady();
-    expect(cssText).toMatch(/html\s*,\s*body\s*\{[^}]*overflow-x\s*:\s*(clip|hidden)/s);
-    expect(cssText).toMatch(/html\s*,\s*body\s*\{[^}]*max-width\s*:\s*100%/s);
-    const root = container.firstElementChild as Element;
-    const rootMax = resolveVars(declaredValue(root, "max-width", baseRules) ?? "");
-    const rootWidth = resolveVars(declaredValue(root, "width", baseRules) ?? "");
-    expect(/100(%|vw)/.test(rootMax) || /100(%|vw)/.test(rootWidth)).toBe(true);
-    expect(hasRuleForTag("img", "max-width", /100(%|vw)/)).toBe(true);
-  });
+  it(
+    "无横向溢出：真实 Edge 三档 scrollWidth 不超过视口",
+    async () => {
+      const metrics = browserMetrics();
+      for (const name of ["desktop", "tablet", "mobile"]) {
+        const profile = metrics.profiles[name];
+        expect(profile, `浏览器探针缺少 ${name}`).toBeTruthy();
+        expect(profile.inner_width, name).toBeGreaterThan(0);
+        expect(profile.scroll_width, name).toBeLessThanOrEqual(profile.inner_width);
+        expect(profile.body_scroll_width, name).toBeLessThanOrEqual(profile.inner_width);
+      }
+    },
+    180000,
+  );
 
-  it("触控目标：按实际声明解析后最小宽高不低于 44px（44/48 等均可）", async () => {
-    const { container } = await renderReady();
-    for (const button of screen.getAllByRole("button")) {
-      expect(resolvedMinimumSize(button, ["min-height", "height"])).toBeGreaterThanOrEqual(44);
-    }
-    const storeSelect = screen.getByLabelText("按门店筛选");
-    expect(resolvedMinimumSize(storeSelect, ["min-height", "height"])).toBeGreaterThanOrEqual(44);
-
-    fireEvent.click(screen.getByRole("button", { name: "店长登录" }));
-    const login = await screen.findByRole("dialog", { name: "店长登录" });
-    for (const input of within(login).getAllByLabelText(/账号|密码/)) {
-      expect(resolvedMinimumSize(input, ["min-height", "height"])).toBeGreaterThanOrEqual(44);
-    }
-    for (const button of within(login).getAllByRole("button")) {
-      expect(resolvedMinimumSize(button, ["min-height", "height"])).toBeGreaterThanOrEqual(44);
-    }
-    fireEvent.click(within(login).getByRole("button", { name: "稍后再说" }));
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "店长登录" })).not.toBeInTheDocument();
-    });
-
-    fireEvent.click(findCard() as HTMLElement);
-    const drawer = await screen.findByRole("dialog", { name: "巡检详情" });
-    const close = within(drawer).getByRole("button", { name: "关闭详情" });
-    expect(resolvedMinimumSize(close, ["min-height", "height"])).toBeGreaterThanOrEqual(44);
-    expect(resolvedMinimumSize(close, ["min-width", "width"])).toBeGreaterThanOrEqual(44);
-  });
+  it(
+    "触控目标：真实 Edge 三档可视控件宽高均不低于 44px",
+    async () => {
+      const metrics = browserMetrics();
+      for (const name of ["desktop", "tablet", "mobile"]) {
+        const profile = metrics.profiles[name];
+        expect(profile, `浏览器探针缺少 ${name}`).toBeTruthy();
+        expect(profile.interactive_count, name).toBeGreaterThan(0);
+        expect(profile.min_width, name).not.toBeNull();
+        expect(profile.min_height, name).not.toBeNull();
+        expect(profile.min_width as number, name).toBeGreaterThanOrEqual(44);
+        expect(profile.min_height as number, name).toBeGreaterThanOrEqual(44);
+        expect(profile.under44, name).toEqual([]);
+      }
+    },
+    180000,
+  );
 });

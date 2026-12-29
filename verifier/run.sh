@@ -36,6 +36,8 @@ echo "=== backend verifier: 17 cases ==="
 
 echo "=== frontend verifier: 8 cases ==="
 WEB="$ROOT/storecheck/web"
+echo "=== build frontend for browser assertions ==="
+(cd "$WEB" && npm run build) || exit 1
 TMP="$WEB/tests/__verifier"
 rm -rf "$TMP"
 mkdir -p "$TMP"
@@ -45,6 +47,7 @@ cleanup() {
 }
 trap cleanup EXIT
 export STORECHECK_WEB_ROOT="$WEB"
+export STORECHECK_PYTHON="$PY"
 export NO_COLOR=1
 (cd "$WEB" && node node_modules/vitest/vitest.mjs run tests/__verifier --reporter=verbose --no-color) || rc=1
 exit "$rc"
