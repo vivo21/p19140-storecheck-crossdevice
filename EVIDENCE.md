@@ -234,7 +234,7 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 - 基线全新克隆：后端 `10 failed, 7 passed`，前端 `6 failed | 2 passed`，合计 16 failed / 9 passed；`evidence/runs/fresh-clone-baseline.txt`。
 - 同一克隆 `git apply solution/adapt.patch` 并构建后：后端 `17 passed`，前端 `8 passed`，exit 0；`evidence/runs/fresh-clone-adapt.txt`。
 - 同一克隆恢复基线、`git apply solution/alt.patch` 并构建后：后端 `17 passed`，前端 `8 passed`，exit 0；`evidence/runs/fresh-clone-alt.txt`。
-- `solver-p19140` 干净克隆：1 个 commit、79 个跟踪文件、0 个 `solution/verifier/evidence` 或凭据路径、应用源文件 21 个；`evidence/runs/fresh-clone-solver-tree.txt`。
+- `solver-p19140` 干净克隆（第 2 轮已补入 `offline/`）：1 个 commit、483 个跟踪文件（含 404 个离线依赖文件）、0 个 `solution/verifier/evidence` 或凭据路径、应用源文件 21 个；`evidence/runs/fresh-clone-solver-tree.txt`。
 
 匿名访问：`git -c credential.helper= ls-remote`、`codeload.github.com/.../tar.gz/refs/heads/review-p19140`、`github.com/.../blob/review-p19140/TASK.md`、`raw.githubusercontent.com/.../review-p19140/TASK.md` 均成功（HTTP 200 或 ls-remote exit 0）。
 

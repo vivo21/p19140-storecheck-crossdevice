@@ -1,9 +1,7 @@
-verifier/test_media.py: OK
 verifier/test_regression.py: OK
 verifier/web/interaction.test.tsx: OK
 verifier/web/layout.test.tsx: OK
 TOP_EXIT=0
-verifier/test_regression.py: OK
 verifier/web/interaction.test.tsx: OK
 verifier/web/layout.test.tsx: OK
 VERIFIER_EXIT=0
