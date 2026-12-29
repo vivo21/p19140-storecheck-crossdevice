@@ -79,17 +79,6 @@ def detect_device(headers: Mapping[str, str]) -> DeviceProfile:
     if save_data:
         return DeviceProfile.for_tier("lite")
 
-    ch_mobile = headers.get("sec-ch-ua-mobile")
-    platform = headers.get("sec-ch-ua-platform", "").strip().strip('"').lower()
-    if ch_mobile is not None:
-        if ch_mobile.strip() == "?1":
-            return DeviceProfile.for_tier("lite")
-        if platform in {"android", "ipados", "ios", "chrome os"}:
-            return DeviceProfile.for_tier("standard")
-        if platform in {"windows", "macos", "linux"}:
-            return DeviceProfile.for_tier("full")
-        return DeviceProfile.for_tier("standard" if _ua_is_tablet(user_agent) else "full")
-
     if _ua_is_tablet(user_agent):
         return DeviceProfile.for_tier("standard")
     if _ua_is_phone(user_agent):
