@@ -24,8 +24,3 @@ def get_current_manager(authorization: str | None = Header(default=None)):
         raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
     return manager
 
-
-def detect_device(request: Request) -> str:
-    """Desktop baseline: only a coarse Mobile substring check."""
-    user_agent = request.headers.get("user-agent", "")
-    return "mobile" if "Mobile" in user_agent else "full"

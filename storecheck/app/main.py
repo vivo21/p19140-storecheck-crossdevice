@@ -10,14 +10,11 @@ from sqlalchemy.orm import Session
 
 from . import auth, config
 from .db import make_engine, make_session_factory
-from .deps import detect_device, get_current_manager, get_session
+from .device import DeviceProfile, DeviceProfileMiddleware, VARY_HEADER
+from .deps import get_current_manager, get_session
 from .schemas import InspectionCreate, LoginRequest
 from .seed import seed_if_empty
-from .serializers import (
-    DESKTOP_FIELDS,
-    serialize_detail,
-    serialize_page,
-)
+from .serializers import serialize_detail, serialize_page
 from .services import inspections as inspection_service
 from .services import media as media_service
 from .services import push as push_service
@@ -38,6 +35,7 @@ def create_app(
         seed_if_empty(session)
 
     app = FastAPI(title="StoreCheck 门店巡检看板", version="1.0.0")
+    app.add_middleware(DeviceProfileMiddleware)
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.media_dir = Path(media_dir) if media_dir is not None else config.media_dir()
@@ -70,14 +68,13 @@ def create_app(
         rows, total, pages = inspection_service.list_inspections(
             session, page, page_size, store_id, category_id, status
         )
-        tier = detect_device(request)
+        profile: DeviceProfile = request.state.device
         payload = serialize_page(
             rows,
             page,
             page_size,
             total,
-            tier=tier,
-            field_names=DESKTOP_FIELDS,
+            profile=profile,
             filters={
                 "store_id": store_id,
                 "category_id": category_id,
@@ -85,7 +82,7 @@ def create_app(
             },
         )
         payload["pagination"]["pages"] = pages
-        return JSONResponse(payload, headers={"Vary": "User-Agent"})
+        return JSONResponse(payload, headers={"Vary": VARY_HEADER})
 
     @app.get("/api/inspections/{inspection_id}")
     def inspection_detail(
@@ -96,7 +93,10 @@ def create_app(
         inspection = inspection_service.get_inspection(session, inspection_id)
         if inspection is None:
             raise HTTPException(status_code=404, detail="巡检记录不存在")
-        return JSONResponse(serialize_detail(inspection), headers={"Vary": "User-Agent"})
+        profile: DeviceProfile = request.state.device
+        return JSONResponse(
+            serialize_detail(inspection, profile), headers={"Vary": VARY_HEADER}
+        )
 
     @app.post("/api/inspections", status_code=201)
     def create_inspection(
@@ -148,6 +148,8 @@ def create_app(
             )
         except KeyError:
             raise HTTPException(status_code=404, detail="图片变体不存在")
+        if request.headers.get("if-none-match") == headers.get("ETag"):
+            return Response(status_code=304, headers=headers)
         return Response(content=content, media_type=content_type, headers=headers)
 
     if config.WEB_DIST_DIR.is_dir():

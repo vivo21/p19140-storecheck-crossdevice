@@ -6,6 +6,12 @@ interface Props {
   onClose: () => void;
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  pending: "待巡检",
+  in_progress: "巡检中",
+  done: "已完成",
+};
+
 export default function InspectionDrawer({ inspection, onClose }: Props) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -36,7 +42,10 @@ export default function InspectionDrawer({ inspection, onClose }: Props) {
         <dl className="drawer-facts">
           <div><dt>巡检码</dt><dd>{inspection.code ?? inspection.id}</dd></div>
           <div><dt>巡检项</dt><dd>{inspection.category}</dd></div>
-          <div><dt>状态</dt><dd>{inspection.status}</dd></div>
+          <div>
+            <dt>状态</dt>
+            <dd>{STATUS_LABELS[String(inspection.status)] ?? "未知状态"}</dd>
+          </div>
           <div><dt>负责人</dt><dd>{inspection.assignee}</dd></div>
           <div><dt>门店地址</dt><dd>{inspection.store_address ?? "未提供"}</dd></div>
         </dl>

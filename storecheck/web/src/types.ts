@@ -11,6 +11,16 @@ export interface DeviceInfo {
   field_names: string[];
 }
 
+export interface InspectionPhoto {
+  asset: string;
+  alt: string;
+  width: number;
+  url: string;
+  jpeg: string;
+  srcset: string;
+  sizes: string;
+}
+
 export interface InspectionItem {
   id: number;
   code?: string;
@@ -23,7 +33,7 @@ export interface InspectionItem {
   assignee?: string;
   scheduled_at?: string;
   score?: number;
-  photo?: string;
+  photo?: string | InspectionPhoto;
   title?: string;
   notes?: string;
   store_address?: string;

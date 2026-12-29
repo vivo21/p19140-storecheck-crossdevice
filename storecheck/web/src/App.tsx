@@ -1,6 +1,10 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { getInspection, getInspections, getStats, getStores, login, readToken, writeToken } from "./api";
 import InspectionDrawer from "./components/InspectionDrawer";
+import InspectionGrid from "./components/InspectionGrid";
+import LoginPanel from "./components/LoginPanel";
+import Navbar from "./components/Navbar";
+import { useReducedMotion } from "./hooks/useReducedMotion";
 import type {
   InspectionItem,
   InspectionPage,
@@ -9,61 +13,11 @@ import type {
   StoreOption,
 } from "./types";
 
-const FIELD_LABELS: Record<string, string> = {
-  id: "编号",
-  code: "巡检码",
-  store_id: "门店编码",
-  store_name: "门店",
-  region: "区域",
-  category: "巡检项",
-  title: "巡项名称",
-  status: "状态",
-  priority: "优先级",
-  assignee: "负责人",
-  scheduled_at: "计划时间",
-  score: "评分",
-  photo: "现场图",
-};
-
 const STATUS_LABELS: Record<string, string> = {
   pending: "待巡检",
   in_progress: "巡检中",
   done: "已完成",
 };
-
-const PRIORITY_LABELS: Record<string, string> = {
-  high: "加急",
-  normal: "常规",
-  low: "低优先",
-};
-
-const VIEW_LABELS: Record<string, string> = {
-  inspections: "巡检记录",
-  stats: "统计",
-  account: "账户",
-};
-
-function formatTime(value: unknown): string {
-  if (typeof value !== "string") return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("zh-CN", {
-    timeZone: "Asia/Shanghai",
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(date);
-}
-
-function displayValue(key: string, value: unknown): string {
-  if (value === null || value === undefined) return "—";
-  if (key === "status") return STATUS_LABELS[String(value)] ?? String(value);
-  if (key === "priority") return PRIORITY_LABELS[String(value)] ?? String(value);
-  if (key === "scheduled_at") return formatTime(value);
-  return String(value);
-}
 
 function StatsPanel({ storeId }: { storeId: string }) {
   const [stats, setStats] = useState<StatsResponse | null>(null);
@@ -101,7 +55,9 @@ function StatsPanel({ storeId }: { storeId: string }) {
           <h2>按巡检项</h2>
           {stats.by_category.map((row) => (
             <div className="bar-row" key={row.name}>
-              <span>{row.name}</span><div><i style={{ width: `${(row.count / Math.max(stats.total, 1)) * 100}%` }} /></div><b>{row.count}</b>
+              <span>{row.name}</span>
+              <div><i style={{ width: `${(row.count / Math.max(stats.total, 1)) * 100}%` }} /></div>
+              <b>{row.count}</b>
             </div>
           ))}
         </section>
@@ -109,7 +65,9 @@ function StatsPanel({ storeId }: { storeId: string }) {
           <h2>按状态</h2>
           {stats.by_status.map((row) => (
             <div className="bar-row" key={row.status}>
-              <span>{STATUS_LABELS[row.status] ?? row.status}</span><div><i style={{ width: `${(row.count / Math.max(stats.total, 1)) * 100}%` }} /></div><b>{row.count}</b>
+              <span>{STATUS_LABELS[row.status] ?? row.status}</span>
+              <div><i style={{ width: `${(row.count / Math.max(stats.total, 1)) * 100}%` }} /></div>
+              <b>{row.count}</b>
             </div>
           ))}
         </section>
@@ -133,6 +91,7 @@ export default function App() {
   const [username, setUsername] = useState("duty_manager");
   const [password, setPassword] = useState("storecheck-demo");
   const [loginError, setLoginError] = useState("");
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     getStores().then(setStores).catch(() => setStores([]));
@@ -159,10 +118,7 @@ export default function App() {
 
   const items = pageData?.items ?? [];
   const pagination = pageData?.pagination;
-  const fieldNames = useMemo(
-    () => pageData?.device.field_names ?? Object.keys(FIELD_LABELS).slice(0, 12),
-    [pageData],
-  );
+  const fieldNames = pageData?.device.field_names ?? [];
 
   async function openInspection(item: InspectionItem) {
     try {
@@ -187,28 +143,17 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell" data-testid="app-shell">
-      <header className="topbar" data-nav="topbar">
-        <a className="brand" href="#top" aria-label="StoreCheck 首页">
-          <span className="brand-mark">S</span>
-          <span className="brand-copy"><strong>StoreCheck</strong><small>门店巡检看板</small></span>
-        </a>
-        <nav className="topnav" aria-label="主导航">
-          {Object.entries(VIEW_LABELS).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className={`nav-item${activeView === value ? " active" : ""}`}
-              onClick={() => setActiveView(value)}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-        <button type="button" className="account-button" onClick={() => setLoginOpen(true)}>
-          {token ? manager?.name ?? "值班店长" : "店长登录"}
-        </button>
-      </header>
+    <div
+      className={`app-shell layout-root${reducedMotion ? " reduced-motion" : ""}`}
+      data-testid="app-shell"
+    >
+      <Navbar
+        activeView={activeView}
+        onSelect={setActiveView}
+        token={token}
+        manager={manager}
+        onLogin={() => setLoginOpen(true)}
+      />
 
       <main className="main-area" id="top">
         {activeView === "inspections" ? (
@@ -246,49 +191,26 @@ export default function App() {
             {error ? <p className="error-text">{error}</p> : null}
             {loading ? <p className="state-text">正在读取巡检记录…</p> : null}
 
-            <section className="inspection-grid" data-testid="inspection-grid" aria-label="巡检记录">
-              {items.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="inspection-card"
-                  data-testid={`inspection-card-${item.id}`}
-                  onClick={() => openInspection(item)}
-                >
-                  <span className="card-topline">
-                    <span>{item.code ?? `SC-${String(item.id).padStart(4, "0")}`}</span>
-                    <span className={`status-dot status-${item.status}`}>{displayValue("status", item.status)}</span>
-                  </span>
-                  <span className="card-title">{item.store_name}</span>
-                  <span className="card-category">{item.category}</span>
-                  <span className="card-fields">
-                    {fieldNames.map((key) =>
-                      key === "photo" ? (
-                        <span className="card-photo" key={key}>
-                          <img
-                            src={typeof item.photo === "string" ? item.photo : undefined}
-                            alt={`${item.store_name} ${item.category}巡检示意图`}
-                            loading="lazy"
-                          />
-                        </span>
-                      ) : (
-                        <span className="card-field" key={key}>
-                          <small>{FIELD_LABELS[key] ?? key}</small>
-                          <b>{displayValue(key, item[key])}</b>
-                        </span>
-                      ),
-                    )}
-                  </span>
-                </button>
-              ))}
-            </section>
+            <InspectionGrid items={items} fieldNames={fieldNames} onOpen={openInspection} />
 
             <footer className="pager" aria-label="分页">
-              <button type="button" className="pager-button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>
+              <button
+                type="button"
+                className="pager-button"
+                disabled={page <= 1}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+              >
                 上一页
               </button>
-              <span data-testid="page-status">第 {pagination?.page ?? page} / {pagination?.pages ?? 1} 页</span>
-              <button type="button" className="pager-button" disabled={!pagination || page >= pagination.pages} onClick={() => setPage((current) => current + 1)}>
+              <span data-testid="page-status">
+                第 {pagination?.page ?? page} / {pagination?.pages ?? 1} 页
+              </span>
+              <button
+                type="button"
+                className="pager-button"
+                disabled={!pagination || page >= pagination.pages}
+                onClick={() => setPage((current) => current + 1)}
+              >
                 下一页
               </button>
             </footer>
@@ -301,7 +223,11 @@ export default function App() {
           <section className="account-view" data-testid="account-view">
             <p className="eyebrow">值班身份</p>
             <h1>{token ? manager?.name ?? "值班店长" : "尚未登录"}</h1>
-            <p>{token ? "当前设备已登录，可提交新的巡检记录。" : "登录后可在现场提交巡检，并在桌面端查看同一份记录。"}</p>
+            <p>
+              {token
+                ? "当前设备已登录，可提交新的巡检记录。"
+                : "登录后可在现场提交巡检，并在桌面端查看同一份记录。"}
+            </p>
             <button type="button" className="primary-button" onClick={() => setLoginOpen(true)}>
               {token ? "切换值班账号" : "店长登录"}
             </button>
@@ -312,25 +238,15 @@ export default function App() {
       {selected ? <InspectionDrawer inspection={selected} onClose={() => setSelected(null)} /> : null}
 
       {loginOpen ? (
-        <div className="drawer-backdrop">
-          <form className="login-panel" role="dialog" aria-modal="true" aria-label="店长登录" onSubmit={onLogin}>
-            <p className="eyebrow">值班身份</p>
-            <h2>店长登录</h2>
-            <label>
-              <span>账号</span>
-              <input aria-label="账号" value={username} onChange={(event) => setUsername(event.target.value)} />
-            </label>
-            <label>
-              <span>密码</span>
-              <input aria-label="密码" type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
-            </label>
-            {loginError ? <p className="error-text">{loginError}</p> : null}
-            <div className="login-actions">
-              <button type="button" className="secondary-button" onClick={() => setLoginOpen(false)}>稍后再说</button>
-              <button type="submit" className="primary-button">登录</button>
-            </div>
-          </form>
-        </div>
+        <LoginPanel
+          username={username}
+          password={password}
+          error={loginError}
+          onUsername={setUsername}
+          onPassword={setPassword}
+          onSubmit={onLogin}
+          onClose={() => setLoginOpen(false)}
+        />
       ) : null}
     </div>
   );
