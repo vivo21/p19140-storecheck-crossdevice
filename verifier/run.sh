@@ -8,6 +8,18 @@ if [ -z "${DATABASE_URL:-}" ] && [ -z "${STORECHECK_DATABASE_URL:-}" ]; then
   exit 2
 fi
 
+NEED_BOOTSTRAP=0
+if [ ! -x "$ROOT/storecheck/.venv/Scripts/python.exe" ] && [ ! -x "$ROOT/storecheck/.venv/bin/python" ]; then
+  NEED_BOOTSTRAP=1
+fi
+if [ ! -d "$ROOT/storecheck/web/node_modules" ]; then
+  NEED_BOOTSTRAP=1
+fi
+if [ "$NEED_BOOTSTRAP" -eq 1 ]; then
+  echo "=== bootstrap offline dependencies ==="
+  bash "$ROOT/offline/bootstrap.sh" || exit 1
+fi
+
 if [ -x "$ROOT/storecheck/.venv/Scripts/python.exe" ]; then
   PY="$ROOT/storecheck/.venv/Scripts/python.exe"
 elif [ -x "$ROOT/storecheck/.venv/bin/python" ]; then
@@ -24,9 +36,6 @@ echo "=== backend verifier: 17 cases ==="
 
 echo "=== frontend verifier: 8 cases ==="
 WEB="$ROOT/storecheck/web"
-if [ ! -d "$WEB/node_modules" ]; then
-  (cd "$ROOT/storecheck" && npm --prefix web ci) || exit 1
-fi
 TMP="$WEB/tests/__verifier"
 rm -rf "$TMP"
 mkdir -p "$TMP"

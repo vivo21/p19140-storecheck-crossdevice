@@ -15,6 +15,7 @@ ClawHunt 问题 19140（中标 bid 120768）的完整交付。题目取自“门
 | `solution/evasions/` | 三类规避实现补丁 |
 | `scripts/seed.mjs` | 固定 `SEED=20261224` 的确定性生成器，生成 3 区域、18 门店、5 类、600 条记录 |
 | `verifier/` | 5 个测试模块、25 个用例：设备 7 + 图片 5 + 布局交互 8 + 回归 5 |
+| `offline/` | 自包含离线依赖：32 个 Python wheel、npm 离线缓存与 `bootstrap.sh` |
 | `run.sh` / `verifier/run.sh` | 一键验收入口 |
 | `SOURCES.md` | 素材来源、合成数据声明、依赖许可证 |
 | `EVIDENCE.md` | 命令、期望、原始输出位置、测试行号与实测数字 |
@@ -25,14 +26,11 @@ ClawHunt 问题 19140（中标 bid 120768）的完整交付。题目取自“门
 
 环境要求：PostgreSQL 17.6 在 `5433` 可连接；Python 3.13.14；Node.js 22.23.4。仓库不保存数据库口令，`DATABASE_URL` 由使用方显式设置。
 
-在 `storecheck/` 中安装 Python 依赖和前端依赖，然后执行迁移、构建和启动：
+从仓库根目录离线安装依赖、构建前端，然后执行迁移和启动（不访问 PyPI/npm registry）：
 
 ```text
+PYTHON=/path/to/python3.13.14 bash offline/bootstrap.sh
 cd storecheck
-python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements-dev.txt
-npm --prefix web ci
-npm --prefix web run build
 .venv/Scripts/alembic upgrade head
 .venv/Scripts/python -m uvicorn app.main:app --port 8220
 ```

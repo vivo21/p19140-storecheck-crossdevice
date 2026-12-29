@@ -43,6 +43,13 @@
 
 许可证原文与版权声明由各依赖包随包分发；本仓库不复制其源码。Pillow 在 PyPI 元数据中的 `License` 字段为 `MIT-CMU`，本项目按该实际许可证列示，写作 HPND / MIT-CMU。`psycopg` 的 LGPLv3 仅用于未修改的数据库驱动，运行时链接使用。
 
-## 4. 明确排除
+## 4. 离线依赖归档
+
+- `offline/wheels/`：32 个未修改的上游 Python wheel，覆盖 `requirements.txt` 与 `requirements-dev.txt` 的完整传递依赖，供 Python 3.13.14 / Windows x86_64 离线安装。各包仍按上表对应许可证分发；wheel 内保留各自元数据与许可证文件。
+- `offline/npm-cache/_cacache/`：由锁文件生成的 npm 内容缓存（370 个文件，约 19.7MB），仅含 `package-lock.json` 所需的 185 个 npm 包版本，供 `npm ci --offline` 使用。第三方包按各自 `package.json` 中的许可证分发。
+- `offline/bootstrap.sh`：只调用 `pip --no-index --find-links` 与 `npm ci --offline`，不访问 PyPI、npm registry、CDN 或其他网络端点。Playwright 使用宿主机已安装的 Microsoft Edge，不下载浏览器二进制。
+- 以上归档不包含 StoreCheck 的参考解或隐藏测试；仅包含第三方依赖分发包及安装脚本。
+
+## 5. 明确排除
 
 真实门店照片、真实客户或员工数据、有效生产凭证、消息推送通道、CDN 与域名证书不在本次范围。演示登录口令 `duty_manager` / `storecheck-demo` 是本地合成值，不是生产凭证。

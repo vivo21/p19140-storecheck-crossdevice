@@ -29,18 +29,27 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck
 
 ## 安装与启动
 
-在 `storecheck/` 目录执行：
+从仓库根目录执行离线引导脚本（它会创建 `storecheck/.venv`、从 `offline/wheels` 安装 Python 依赖、从 `offline/npm-cache` 离线安装前端依赖并构建）：
 
 ```text
-python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements-dev.txt
-npm --prefix web ci
-npm --prefix web run build
+PYTHON=/path/to/python3.13.14 bash offline/bootstrap.sh
+cd storecheck
 .venv/Scripts/alembic upgrade head
 .venv/Scripts/python -m uvicorn app.main:app --port 8220
 ```
 
-POSIX 环境把 `.venv/Scripts/python` 换成 `.venv/bin/python`。启动后访问 `http://127.0.0.1:8220`，API 文档在 `/docs`。
+等价的手动离线命令（不访问 PyPI/npm registry）：
+
+```text
+python -m venv .venv
+.venv/Scripts/python -m pip install --no-index --find-links ../offline/wheels -r requirements-dev.txt
+mkdir -p ../.offline/npm-cache
+cp -R ../offline/npm-cache/_cacache ../.offline/npm-cache/_cacache
+npm --prefix web ci --offline --cache ../.offline/npm-cache --no-audit --no-fund
+npm --prefix web run build
+```
+
+POSIX 环境把 `.venv/Scripts/python` 换成 `.venv/bin/python`。`offline/bootstrap.sh` 是可复跑的；`verifier/run.sh` 会在 `.venv` 或 `node_modules` 缺失时自动调用它。启动后访问 `http://127.0.0.1:8220`，API 文档在 `/docs`。
 
 开发模式可分两个终端：后端仍用上面的 uvicorn；`npm --prefix web run dev` 启动 Vite 5173，代理 `/api` 到 8220。
 

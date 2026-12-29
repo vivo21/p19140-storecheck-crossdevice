@@ -7,3 +7,4 @@ storecheck/web/dist/
 storecheck/web/tests/__verifier/
 verifier/.pytest_cache/
 evidence/tmp/
+.offline/

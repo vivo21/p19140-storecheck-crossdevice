@@ -13,6 +13,7 @@ StoreCheck 是一套虚构连锁门店的巡检看板。桌面端已经能查看
 - `storecheck/app/seed_data.json`：由 `scripts/seed.mjs` 以 `SEED=20261224` 生成。数据固定为 3 个区域、18 家门店、5 类巡检项、600 条巡检记录；状态、类别与区域分布均衡，供分页与统计回归使用。
 - `migrations/001_storecheck.sql`：表结构与索引；Alembic 的 `0001_storecheck` revision 执行此文件。
 - `storecheck/app/static/media/`：5 个巡检场景的 Pillow 色块合成源图与 320/640/1080 三宽、WebP/JPEG 双格式变体。
+- `offline/`：自包含离线依赖（Python wheelhouse、npm 离线缓存与 `bootstrap.sh`）；环境安装与前端构建不访问公网。
 
 应用入口是 `app.main:app`，工厂为 `create_app(database_url=None, media_dir=None)`。请保持 `app.state.engine`、`app.state.session_factory` 与 `app.state.media_dir` 可访问。启动命令见 `storecheck/README.md`。
 
@@ -89,13 +90,16 @@ CSS 像素断点：
 
 所有档位不得出现横向溢出：`scrollWidth` 不得超过 `innerWidth`；根节点、应用容器、图片必须有宽度约束。
 
-可点击控件（按钮、导航项、输入、选择器、链接、关闭控件）在可视状态下高度和宽度至少 44px。
+可点击控件（按钮、导航项、输入、选择器、链接、关闭控件）在可视状态下高度和宽度至少 44px。任何实际最小宽高达到 44px 及以上的实现均可（例如 44px、48px）；不限定 CSS 变量名、类名或声明写法。
+
+账户入口保留「店长登录」按钮；点击后打开含账号、密码输入与「稍后再说」「登录」按钮的登录弹层，登录层的可视控件也满足 44px 下限。
 
 每张巡检卡片的字段数量必须与当前 API 档位一致（6/9/12），手机端图片实际选中的 `currentSrc` 必须为 320 宽；图片通过 `src` + `srcSet` + `sizes` 使用服务端 Photo 元数据。
 
 抽屉：
 
 - 点击巡检卡片打开详情抽屉；按 Escape 关闭；
+- 抽屉使用 `role="dialog"`，无障碍名称为「巡检详情」；关闭按钮的无障碍名称为「关闭详情」。
 - 抽屉内显示中文状态，不直接打印 `pending`/`in_progress`/`done`；
 - `prefers-reduced-motion: reduce` 时根节点进入 `.reduced-motion`，CSS 取消动画与过渡。
 
