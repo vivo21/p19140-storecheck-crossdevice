@@ -1,0 +1,18 @@
+FF.FF............                                                        [100%]
+================================== FAILURES ===================================
+D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19140\worktrees\evade-1\verifier\test_device.py:39: assert 12 == 6
+D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19140\worktrees\evade-1\verifier\test_device.py:48: assert 12 == 9
+D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19140\worktrees\evade-1\verifier\test_device.py:69: assert 12 == 6
+D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19140\worktrees\evade-1\verifier\test_device.py:76: assert 12 == 6
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\deliverables\p19140-storecheck-crossdevice\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\ClawHunt\deliverables\p19140-storecheck-crossdevice\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED test_device.py::test_mobile_user_agent_returns_lite_six_fields - asser...
+FAILED test_device.py::test_tablet_user_agent_returns_standard_nine_fields - ...
+FAILED test_device.py::test_client_hint_takes_priority_over_user_agent - asse...
+FAILED test_device.py::test_save_data_downgrades_desktop_to_lite - assert 12 ...
+4 failed, 13 passed, 1 warning in 0.39s

@@ -1,0 +1,5 @@
+64b80e1b4cefcc372248eeceba832968173666c61bf55c0dcc9f3156bb2a15e4  storecheck/app/static/media/source/checkout.jpg  bytes=211115
+d7b90b7990b3cba71700eeb9c87ac0905c89eb376d73bccdacd522e8741ff165  storecheck/app/static/media/source/cold.jpg  bytes=211757
+efbd4b9a8a0747ac5336552a4fb78ca37df6949bd4180140a203227a027b0d09  storecheck/app/static/media/source/fire.jpg  bytes=213765
+a7525698865f98e0c53564b7ad0e2755005ff9a486ce67a91e1d1515ad11e858  storecheck/app/static/media/source/shelf.jpg  bytes=253664
+1f6b18c92193fab57fda2050e3a2931516001ca253086cd545123a1cd398155f  storecheck/app/static/media/source/warehouse.jpg  bytes=229014

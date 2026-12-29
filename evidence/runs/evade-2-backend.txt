@@ -1,0 +1,12 @@
+...F.............                                                        [100%]
+================================== FAILURES ===================================
+D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19140\worktrees\evade-2\verifier\test_device.py:68: AssertionError: assert 'full' == 'lite'
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\deliverables\p19140-storecheck-crossdevice\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\ClawHunt\deliverables\p19140-storecheck-crossdevice\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED test_device.py::test_client_hint_takes_priority_over_user_agent - Asse...
+1 failed, 16 passed, 1 warning in 0.40s

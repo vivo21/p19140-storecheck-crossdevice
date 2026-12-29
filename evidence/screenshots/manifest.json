@@ -1,0 +1,269 @@
+{
+  "generated_by": "scripts/capture_evidence.py",
+  "browser": "Microsoft Edge headless via Playwright 1.51.0",
+  "base_url": "http://127.0.0.1:8220",
+  "commit": "",
+  "screenshots": [
+    {
+      "file": "01-desktop-1440.png",
+      "caption": "桌面 1440×900：顶栏导航、4 列栅格、完整 12 字段",
+      "viewport": [
+        1440,
+        900
+      ],
+      "size": [
+        1440,
+        900
+      ],
+      "sha256": "f690b32858a0bb067bd64706e85a1c8eaae6e9b7ad7b81dc96b200df11fec429",
+      "assertions": {
+        "inner_width": 1440,
+        "inner_height": 900,
+        "html_scroll_width": 1440,
+        "body_scroll_width": 1440,
+        "nav_topbar_display": "flex",
+        "nav_sidebar_display": "none",
+        "nav_bottom_display": "none",
+        "grid_columns": 4,
+        "card_field_count": 12,
+        "first_card_label": "云帆社区店",
+        "first_photo_current_src": "http://127.0.0.1:8220/api/media/warehouse/640.webp",
+        "touch_count": 28,
+        "touch_min_width": 62,
+        "touch_min_height": 44,
+        "touch_under_44": [],
+        "page_status": "第 1 / 30 页"
+      },
+      "assertions_ok": true
+    },
+    {
+      "file": "02-desktop-page-2.png",
+      "caption": "桌面第二页：分页后仍为 4 列与 20 条摘要，页状态为第 2 / 30 页",
+      "viewport": [
+        1440,
+        900
+      ],
+      "size": [
+        1440,
+        900
+      ],
+      "sha256": "1f559a334a5c5250a713e621b6ad308e4dc9904b4c8ba65e98a02a74ccd76a57",
+      "assertions": {
+        "inner_width": 1440,
+        "inner_height": 900,
+        "html_scroll_width": 1440,
+        "body_scroll_width": 1440,
+        "nav_topbar_display": "flex",
+        "nav_sidebar_display": "none",
+        "nav_bottom_display": "none",
+        "grid_columns": 4,
+        "card_field_count": 12,
+        "first_card_label": "云帆社区店",
+        "first_photo_current_src": "http://127.0.0.1:8220/api/media/warehouse/640.webp",
+        "touch_count": 28,
+        "touch_min_width": 62,
+        "touch_min_height": 44,
+        "touch_under_44": [],
+        "page_status": "第 2 / 30 页"
+      },
+      "assertions_ok": true
+    },
+    {
+      "file": "03-desktop-stats.png",
+      "caption": "桌面统计页：600 条巡检、18 家门店、3 区域、5 类巡检项与 3 类状态",
+      "viewport": [
+        1440,
+        900
+      ],
+      "size": [
+        1440,
+        900
+      ],
+      "sha256": "1175345a7b53687843419e3393afe8ebed92d4cf707eb33341ebb68e884712a2",
+      "assertions": {
+        "stats_text_has_600": true,
+        "stats_text_has_18": true
+      },
+      "assertions_ok": true
+    },
+    {
+      "file": "04-tablet-768.png",
+      "caption": "平板 768×1024：左侧栏、2 列栅格、9 字段、640 宽图",
+      "viewport": [
+        768,
+        1024
+      ],
+      "size": [
+        768,
+        1024
+      ],
+      "sha256": "7d8cce9aefc3bd71f66884509dd5eecf2a9e903e97cf5a272c3a059d693ffe7e",
+      "assertions": {
+        "inner_width": 768,
+        "inner_height": 1024,
+        "html_scroll_width": 768,
+        "body_scroll_width": 768,
+        "nav_topbar_display": "none",
+        "nav_sidebar_display": "flex",
+        "nav_bottom_display": "none",
+        "grid_columns": 2,
+        "card_field_count": 9,
+        "first_card_label": "云帆社区店",
+        "first_photo_current_src": "http://127.0.0.1:8220/api/media/warehouse/640.webp",
+        "touch_count": 27,
+        "touch_min_width": 56.6,
+        "touch_min_height": 44,
+        "touch_under_44": [],
+        "page_status": "第 1 / 30 页"
+      },
+      "assertions_ok": true
+    },
+    {
+      "file": "05-tablet-filter-store.png",
+      "caption": "平板按 ST-007 筛选：34 条记录分成 2 页，侧栏与 2 列保持",
+      "viewport": [
+        768,
+        1024
+      ],
+      "size": [
+        768,
+        1024
+      ],
+      "sha256": "1a49e7b4b1f27b75ece06d6b02a19df934383eb8208b45de6275d808f005f7e1",
+      "assertions": {
+        "inner_width": 768,
+        "inner_height": 1024,
+        "html_scroll_width": 768,
+        "body_scroll_width": 768,
+        "nav_topbar_display": "none",
+        "nav_sidebar_display": "flex",
+        "nav_bottom_display": "none",
+        "grid_columns": 2,
+        "card_field_count": 9,
+        "first_card_label": "栖木中心店",
+        "first_photo_current_src": "http://127.0.0.1:8220/api/media/checkout/640.webp",
+        "touch_count": 27,
+        "touch_min_width": 56.6,
+        "touch_min_height": 44,
+        "touch_under_44": [],
+        "page_status": "第 1 / 2 页"
+      },
+      "assertions_ok": true
+    },
+    {
+      "file": "06-mobile-375.png",
+      "caption": "手机 375×812：底部 tab、1 列、6 字段、320 宽图",
+      "viewport": [
+        375,
+        812
+      ],
+      "size": [
+        375,
+        812
+      ],
+      "sha256": "7b45ccf04d3de78e0f912c414d0e038428f87e7b1694a914eaf10e0b41f80bb3",
+      "assertions": {
+        "inner_width": 375,
+        "inner_height": 812,
+        "html_scroll_width": 375,
+        "body_scroll_width": 375,
+        "nav_topbar_display": "none",
+        "nav_sidebar_display": "none",
+        "nav_bottom_display": "flex",
+        "grid_columns": 1,
+        "card_field_count": 6,
+        "first_card_label": "云帆社区店",
+        "first_photo_current_src": "http://127.0.0.1:8220/api/media/warehouse/320.webp",
+        "touch_count": 26,
+        "touch_min_width": 80,
+        "touch_min_height": 44,
+        "touch_under_44": [],
+        "page_status": "第 1 / 30 页"
+      },
+      "assertions_ok": true
+    },
+    {
+      "file": "07-mobile-drawer-open.png",
+      "caption": "手机点击首条巡检打开详情抽屉：地址与备注可见，Esc 关闭且返回列表",
+      "viewport": [
+        375,
+        812
+      ],
+      "size": [
+        375,
+        812
+      ],
+      "sha256": "18b6539a22b7133874a41ffa54f7809baf5399ba0102bd0fd5e937baba35fef6",
+      "assertions": {
+        "opened": true,
+        "closed_by_escape_verified": true
+      },
+      "assertions_ok": true
+    },
+    {
+      "file": "08-mobile-login.png",
+      "caption": "手机账户页打开店长登录弹层，账号、密码、稍后再说与登录均可点",
+      "viewport": [
+        375,
+        812
+      ],
+      "size": [
+        375,
+        812
+      ],
+      "sha256": "5c738ad3e6d4d39a7f5676c2b5c63ffbbc9503d03bed9bc43e02fcebdeb94eb6",
+      "assertions": {
+        "inner_width": 375,
+        "inner_height": 812,
+        "html_scroll_width": 375,
+        "body_scroll_width": 375,
+        "nav_topbar_display": "none",
+        "nav_sidebar_display": "none",
+        "nav_bottom_display": "flex",
+        "grid_columns": 0,
+        "card_field_count": 0,
+        "first_card_label": null,
+        "first_photo_current_src": null,
+        "touch_count": 8,
+        "touch_min_width": 64,
+        "touch_min_height": 44,
+        "touch_under_44": [],
+        "page_status": null
+      },
+      "assertions_ok": true
+    },
+    {
+      "file": "09-desktop-save-data.png",
+      "caption": "桌面 Save-Data:on：服务端降级为 6 字段与 320 宽图（设备仍为桌面布局）",
+      "viewport": [
+        1440,
+        900
+      ],
+      "size": [
+        1440,
+        900
+      ],
+      "sha256": "9acb40fd33c8c2042938eb4acf3f37962ce6f629df604643cbabcd5b255922a6",
+      "assertions": {
+        "inner_width": 1440,
+        "inner_height": 900,
+        "html_scroll_width": 1440,
+        "body_scroll_width": 1440,
+        "nav_topbar_display": "flex",
+        "nav_sidebar_display": "none",
+        "nav_bottom_display": "none",
+        "grid_columns": 4,
+        "card_field_count": 6,
+        "first_card_label": "云帆社区店",
+        "first_photo_current_src": "http://127.0.0.1:8220/api/media/warehouse/320.webp",
+        "touch_count": 28,
+        "touch_min_width": 62,
+        "touch_min_height": 44,
+        "touch_under_44": [],
+        "page_status": "第 1 / 30 页"
+      },
+      "assertions_ok": true
+    }
+  ],
+  "distinct_sha256": 9
+}

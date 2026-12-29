@@ -1,0 +1,215 @@
+# StoreCheck 交付证据
+
+所有命令均在本仓库根目录或文中标明的目录执行；日志在 `evidence/runs/`。命令中的数据库口令一律用 `<password>` 代替，仓库不保存该值。
+
+## 1. 环境与版本
+
+命令：`storecheck/.venv/Scripts/python.exe --version`、`node --version`、`psql ... "select version()"`、`pip show`、`package-lock.json`。完整实跑行见 `evidence/environment.txt`：
+
+```text
+python=3.13.14
+node=v22.23.4
+npm=10.9.9
+postgres=PostgreSQL 17.6 on x86_64-windows, compiled by msvc-19.44.35213, 64-bit
+fastapi=0.115.14
+uvicorn=0.35.0
+SQLAlchemy=2.0.41
+alembic=1.16.5
+pydantic=2.11.7
+Pillow=11.3.0
+pytest=8.4.1
+httpx=0.28.1
+psycopg=3.2.9
+playwright=1.51.0
+react=18.3.1
+vite=5.4.14
+vitest=2.1.9
+typescript=5.7.2
+jsdom=25.0.1
+@testing-library/react=16.1.0
+```
+
+## 2. 交付物逐项对照
+
+| 竞标 AC1 原条目 | 文件 | 验证 |
+|---|---|---|
+| TASK.md | `TASK.md` | 题面含接口、字段 6/9/12、图片、三断点、25 例与规避口径 |
+| trajectory.md（3 轮） | `trajectory.md` | 三个二级章节分别覆盖设备裁剪、图片变体、三断点布局 |
+| storecheck/ 初始 21 源文件 | `storecheck/app/**/*.py` 15 + `storecheck/web/src/**` 6 | 基线源文件计数命令输出 `source_count=21`；`evidence/runs/source-count.txt` |
+| 参考解 27 源文件 | `solution/adapt.patch` | 补丁应用后计数 `source_count=27`；`evidence/runs/source-count-reference.txt` |
+| migrations/001_storecheck.sql | `migrations/001_storecheck.sql` | Alembic revision `0001_storecheck` 执行该文件；`migrations/versions/0001_storecheck.py:24-28` |
+| solution/adapt.patch | `solution/adapt.patch` | `git apply --check` 0；干净 worktree 应用后 25/25 |
+| scripts/seed.mjs | `scripts/seed.mjs` | `node scripts/seed.mjs` 输出 `seed=20261224 ... inspections=600`；`evidence/runs/seed.txt` |
+| verifier 5 文件 25 例 | `verifier/test_device.py`、`test_media.py`、`test_regression.py`、`web/layout.test.tsx`、`web/interaction.test.tsx` | 25 例：7+5+5+6+2；见 §5 |
+| run.sh | `run.sh`、`verifier/run.sh` | Git Bash 实跑 exit 1（基线）、exit 0（参考/替代） |
+| SOURCES.md | `SOURCES.md` | 版本、许可证、全合成数据与图片声明 |
+| EVIDENCE.md | 本文件 | 命令、期望、输出、行号与实测数字 |
+| MANIFEST.sha256 | `MANIFEST.sha256`、`verifier/MANIFEST.sha256` | `sha256sum -c` 全 OK，见 §8 |
+
+## 3. 基线
+
+命令：
+
+```text
+DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_verify bash verifier/run.sh
+```
+
+期望（竞标原文）：设备 7 例中 5 失败；图片 5 例全失败；布局交互 8 例中 6 失败；回归 5 例全过。
+
+实际输出（`evidence/runs/baseline-full.txt:9-190`、`:191-585`）：
+
+```text
+=== backend verifier: 17 cases ===
+10 failed, 7 passed, 1 warning in 0.31s
+=== frontend verifier: 8 cases ===
+ Test Files  2 failed (2)
+      Tests  6 failed | 2 passed (8)
+```
+
+分项：设备 5 failed / 2 passed；图片 5 failed；回归 5 passed；布局 6 failed；交互 1 failed / 1 passed。合计 16 failed / 9 passed。
+
+基线失败行号：
+
+- 设备：`verifier/test_device.py:36`、`:45`、`:62`、`:73`、`:89`。
+- 图片：`verifier/test_media.py:19`、`:29`、`:58`、`:69`、`:84`。
+- 布局交互：`verifier/web/layout.test.tsx:152`、`:161`、`:179`、`:191`、`:199`，`interaction.test.tsx:87`。
+- 回归通过：`verifier/test_regression.py:21`、`:37`、`:49`、`:63`、`:78`。
+
+## 4. 参考解与替代解
+
+干净 worktree 应用补丁后执行同一命令：
+
+```text
+git worktree add --detach <verify-adapt> review-p19140
+git -C <verify-adapt> apply solution/adapt.patch
+DATABASE_URL=... bash verifier/run.sh
+```
+
+参考解实际输出（`evidence/runs/reference-full.txt`）：
+
+```text
+17 passed, 1 warning in 0.43s
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+```
+
+替代解 `solution/alt.patch` 用 `app/deps.py` 的 `get_device_profile` 依赖替代中间件，用 `.layout-root` 的 `@container` 替代 `@media`；实际输出（`evidence/runs/alt-full.txt`）：
+
+```text
+17 passed, 1 warning in 0.40s
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+```
+
+等价性：`scripts/compare_implementations.py` 对 10 组查询 × 3 档请求逐一比较参考与替代的 JSON 与 `Vary`：
+
+```text
+{"comparisons": 30, "equal_count": 30, "all_equal": true}
+```
+
+逐组结果、请求 URL、字段数、两个响应 SHA-256 在 `evidence/equivalence.json`。
+
+## 5. 25 例测试清单（行号）
+
+### 设备与接口 7 例（`verifier/test_device.py`）
+
+| 行 | 测试名 | 关键断言 |
+|---|---|---|
+| 36 | `test_mobile_user_agent_returns_lite_six_fields` | iPhone UA → `lite`、6 字段、photo 320 |
+| 45 | `test_tablet_user_agent_returns_standard_nine_fields` | iPad UA → `standard`、9 字段、photo 640 |
+| 54 | `test_desktop_user_agent_returns_full_twelve_fields` | 桌面 UA → `full`、12 字段 |
+| 62 | `test_client_hint_takes_priority_over_user_agent` | 桌面 UA + `Sec-CH-UA-Mobile:?1` → lite |
+| 73 | `test_save_data_downgrades_desktop_to_lite` | 桌面 + `Save-Data:on` → lite |
+| 81 | `test_unknown_user_agent_defaults_to_desktop` | `curl/8.7.1` → full |
+| 89 | `test_response_varies_on_user_agent_and_client_hints` | Vary 含 `User-Agent`、`Sec-CH-UA`、`Save-Data` |
+
+### 图片 5 例（`verifier/test_media.py`）
+
+| 行 | 测试名 | 关键断言 |
+|---|---|---|
+| 19 | `test_three_width_variants_are_real_images` | 320/640/1080 × WebP/JPEG 实际解码尺寸 |
+| 29 | `test_photo_metadata_has_srcset_and_sizes` | 桌面与手机的 `srcset`、`sizes` 与宽度 |
+| 58 | `test_media_content_type_cache_control_and_etag` | 类型、一年 immutable、ETag 与 304 |
+| 69 | `test_all_variants_are_at_most_120kb` | 30 个变体逐个 ≤120KB |
+| 84 | `test_missing_width_falls_back_to_640` | 删除 1080 后返回 640 文件与回退头 |
+
+实测算术：
+
+| 资产 | 320 JPEG 字节 | 320 WebP 字节 | 1080 JPEG 字节 | 1080 WebP 字节 |
+|---|---:|---:|---:|---:|
+| fire | 2,846 | 1,230 | 15,053 | 4,830 |
+| cold | 3,102 | 1,124 | 16,223 | 4,788 |
+| shelf | 5,528 | 2,654 | 27,830 | 9,046 |
+| checkout | 2,846 | 1,066 | 14,213 | 4,368 |
+| warehouse | 4,731 | 1,960 | 22,453 | 6,790 |
+
+最大变体 27,830 字节（27.18KiB），小于 122,880 字节上限。源图 211,115–253,664 字节，用于证明基线的直接源图下载超限。
+
+### 布局 6 例 + 交互 2 例（`verifier/web/`）
+
+| 文件:行 | 测试名 |
+|---|---|
+| `layout.test.tsx:152` | 375px 底部 tab、隐藏顶栏 |
+| `layout.test.tsx:161` | 768–1199px 侧栏、隐藏顶栏 |
+| `layout.test.tsx:172` | 桌面顶栏与三个入口 |
+| `layout.test.tsx:179` | 1/2/4 列栅格 |
+| `layout.test.tsx:191` | `overflow-x: clip`、`max-width:100%`、img 约束 |
+| `layout.test.tsx:199` | `--touch-target: 44px` 与控件最小尺寸 |
+| `interaction.test.tsx:75` | 点击卡片打开抽屉，Escape 关闭 |
+| `interaction.test.tsx:87` | 减少动效 class 与 CSS 规则 |
+
+### 回归 5 例（`verifier/test_regression.py`）
+
+| 行 | 测试名 | 关键断言 |
+|---|---|---|
+| 21 | `test_regression_login_preserves_manager_session` | 错误口令 401、正确登录、`/api/auth/me` |
+| 37 | `test_regression_filter_by_store_returns_only_that_store` | ST-007 共 34 条，全部同店 |
+| 49 | `test_regression_pagination_has_no_overlap_and_stable_totals` | 600/30 页，两页 20 条不相交、顺序稳定 |
+| 63 | `test_regression_statistics_match_seed_balances` | 600/18、区域 200×3、类别 120×5、状态 200×3 |
+| 78 | `test_regression_submit_inspection_persists_and_cleans_up` | 登录后提交 201，id=601，持久化并清理 |
+
+## 6. 三类规避
+
+命令同上，分别应用 `solution/evasions/*.patch` 到基线：
+
+| 规避补丁 | 做法 | 后端结果 | 前端结果 | 合计 | 拦截证据 |
+|---|---|---|---|---|---|
+| `css-only.patch` | 服务端仍下发 12 字段，仅试图由前端隐藏 | 4 failed / 13 passed | 8 passed | 21/25 | 设备 6/9/12 字段数断言失败（`test_device.py:36,45,62,73`） |
+| `ua-only.patch` | 只看 UA，忽略 Client Hints | 1 failed / 16 passed | 8 passed | 24/25 | Client Hint 优先失败（`test_device.py:62`） |
+| `fixed-image.patch` | 所有宽度固定返回 1080 文件 | 2 failed / 15 passed | 8 passed | 23/25 | 三宽解码与缺失回退失败（`test_media.py:19,84`） |
+
+原始输出：`evidence/runs/evade-1-backend.txt`、`evade-1-web.txt`、`evade-2-backend.txt`、`evade-2-web.txt`、`evade-3-backend.txt`、`evade-3-web.txt`。三份规避补丁与参考补丁都经 `git apply --check` 验证可在基线上应用。
+
+## 7. 真实浏览器与截图
+
+命令（对参考解构建产物执行）：
+
+```text
+DATABASE_URL=... storecheck/.venv/Scripts/python.exe scripts/capture_evidence.py --output evidence/screenshots
+```
+
+结果：`{"screenshots": 9, "distinct": 9}`；每张图有实际 PNG 尺寸、SHA-256、caption 与通过的状态断言，`evidence/screenshots/manifest.json`；读数在 `evidence/ui-metrics.json`。
+
+| 视口 | 顶栏 | 侧栏 | 底栏 | 列数 | 卡片字段 | 首图 currentSrc | scrollWidth | 最小触控 |
+|---|---|---|---|---|---|---:|---|---|
+| 1440×900 | flex | none | none | 4 | 12 | `/api/media/warehouse/640.webp` | 1440 | 62×44 |
+| 768×1024 | none | flex | none | 2 | 9 | `/api/media/warehouse/640.webp` | 768 | 56.6×44 |
+| 375×812 | none | none | flex | 1 | 6 | `/api/media/warehouse/320.webp` | 375 | 80×44 |
+| 1440×900 + Save-Data | flex | none | none | 4 | 6 | `/api/media/warehouse/320.webp` | 1440 | 62×44 |
+
+交互：手机点击卡片后抽屉打开；Escape 后 `[data-testid="inspection-drawer"]` detached；登录面板 8 个可点控件最小 64×44；抽屉最终截图中状态显示“已完成”，没有 `done`。9 张图已逐张目视检查，无空白、无英文枚举、无固定元素被截断。
+
+替代解同样执行真实 Edge 脚本（输出 `alt-screenshots`）并断言通过；其证据存放在 `alt-ref` 分支的 `evidence/alt-screenshots/`。
+
+## 8. 清单、种子与哈希
+
+- `node scripts/seed.mjs` 输出：`seed=20261224`、`regions=3 stores=18 categories=5 inspections=600`、`status={"pending":200,"in_progress":200,"done":200}`、类别每个 120；完整输出 `evidence/runs/seed.txt`。
+- `storecheck/app/seed_data.json` 的 SHA-256：`e7e9008195405eca176622294c384483e7979aa9848caf168608fcdab008d927`。
+- `migrations/001_storecheck.sql` 的 SHA-256：`48225977a238c79c2c7e591fbeb458a564b1c967feacebe51c7a61cc9aa4d9a3`。
+- 5 张源图 SHA-256 与字节数见 `evidence/media-source-sha256.txt`。
+- 源文件计数命令在 `evidence/source-count.txt` 与 `evidence/source-count-reference.txt`；基线 21，参考/替代 27。
+- `sha256sum -c MANIFEST.sha256` 与 `sha256sum -c verifier/MANIFEST.sha256` 的实跑结果：见 `evidence/runs/manifest-check.txt`（均 0 失败）。
+
+## 9. 尚未完成的独立项
+
+订单 AC3 要求“verifier 由工程师独立设计复核”。AI 已完成可自动验证的设计、正反例、规避拦截与真实浏览器证据；**独立人类工程师的复核签核未由 AI 冒充完成**，交接见任务目录 `human-review.json` 与 `human-review.md`。因此当前状态为“代码与证据冻结，待独立审查与人工签核”，未向平台提交 solution。

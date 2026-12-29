@@ -1,0 +1,824 @@
+bash.exe : INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+所在位置 行:6 字符: 8
++ $out = & 'C:\Program Files\Git\bin\bash.exe' -lc $cmd 2>&1 | Out-Stri ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO  [alembic....PostgresqlImpl.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+=== backend verifier: 17 cases ===
+FF.FF.FFFFFF.....                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_mobile_user_agent_returns_lite_six_fields ________________
+
+client = <starlette.testclient.TestClient object at 0x0000022F024B6900>
+
+    def test_mobile_user_agent_returns_lite_six_fields(client):
+        _, payload = _page(client, MOBILE_UA)
+>       assert payload["device"]["tier"] == "lite"
+E       AssertionError: assert 'mobile' == 'lite'
+E         
+E         - lite
+E         + mobile
+
+test_device.py:38: AssertionError
+_____________ test_tablet_user_agent_returns_standard_nine_fields _____________
+
+client = <starlette.testclient.TestClient object at 0x0000022F024B6900>
+
+    def test_tablet_user_agent_returns_standard_nine_fields(client):
+        _, payload = _page(client, TABLET_UA)
+>       assert payload["device"]["tier"] == "standard"
+E       AssertionError: assert 'mobile' == 'standard'
+E         
+E         - standard
+E         + mobile
+
+test_device.py:47: AssertionError
+_______________ test_client_hint_takes_priority_over_user_agent _______________
+
+client = <starlette.testclient.TestClient object at 0x0000022F024B6900>
+
+    def test_client_hint_takes_priority_over_user_agent(client):
+        _, payload = _page(
+            client,
+            DESKTOP_UA,
+            {"Sec-CH-UA-Mobile": "?1", "Sec-CH-UA-Platform": '"Windows"'},
+        )
+>       assert payload["device"]["tier"] == "lite"
+E       AssertionError: assert 'full' == 'lite'
+E         
+E         - lite
+E         + full
+
+test_device.py:68: AssertionError
+__________________ test_save_data_downgrades_desktop_to_lite __________________
+
+client = <starlette.testclient.TestClient object at 0x0000022F024B6900>
+
+    def test_save_data_downgrades_desktop_to_lite(client):
+        _, payload = _page(client, DESKTOP_UA, {"Save-Data": "on"})
+>       assert payload["device"]["tier"] == "lite"
+E       AssertionError: assert 'full' == 'lite'
+E         
+E         - lite
+E         + full
+
+test_device.py:75: AssertionError
+_____________ test_response_varies_on_user_agent_and_client_hints _____________
+
+client = <starlette.testclient.TestClient object at 0x0000022F024B6900>
+
+    def test_response_varies_on_user_agent_and_client_hints(client):
+        response, _ = _page(client, DESKTOP_UA)
+        vary = {part.strip().lower() for part in response.headers.get("Vary", "").split(",")}
+>       assert {"user-agent", "sec-ch-ua"} <= vary
+E       AssertionError: assert {'sec-ch-ua', 'user-agent'} <= {'user-agent'}
+E         
+E         Extra items in the left set:
+E         'sec-ch-ua'
+
+test_device.py:92: AssertionError
+__________________ test_three_width_variants_are_real_images __________________
+
+client = <starlette.testclient.TestClient object at 0x0000022F024B6900>
+
+    def test_three_width_variants_are_real_images(client):
+        for fmt in ("webp", "jpeg"):
+            for width in (320, 640, 1080):
+                response = client.get(f"/api/media/fire/{width}.{fmt}")
+                assert response.status_code == 200, (fmt, width, response.text)
+                decoded = Image.open(BytesIO(response.content))
+>               assert decoded.size == (width, width * 3 // 4)
+E               assert (1440, 1080) == (320, 240)
+E                 
+E                 At index 0 diff: 1440 != 320
+E                 Use -v to get more diff
+
+test_media.py:25: AssertionError
+__________________ test_photo_metadata_has_srcset_and_sizes ___________________
+
+client = <starlette.testclient.TestClient object at 0x0000022F024B6900>
+
+    def test_photo_metadata_has_srcset_and_sizes(client):
+        desktop = client.get(
+            "/api/inspections?page=1&page_size=1", headers={"User-Agent": DESKTOP_UA}
+        ).json()["items"][0]
+        desktop_photo = desktop["photo"]
+>       assert isinstance(desktop_photo, dict)
+E       AssertionError: assert False
+E        +  where False = isinstance('/api/media/warehouse/1080.webp', dict)
+
+test_media.py:34: AssertionError
+_______________ test_media_content_type_cache_control_and_etag ________________
+
+client = <starlette.testclient.TestClient object at 0x0000022F024B6900>
+
+    def test_media_content_type_cache_control_and_etag(client):
+        response = client.get("/api/media/cold/640.webp")
+        assert response.status_code == 200
+>       assert response.headers["content-type"] == "image/webp"
+E       AssertionError: assert 'image/jpeg' == 'image/webp'
+E         
+E         - image/webp
+E         + image/jpeg
+
+test_media.py:61: AssertionError
+_____________________ test_all_variants_are_at_most_120kb _____________________
+
+client = <starlette.testclient.TestClient object at 0x0000022F024B6900>
+
+    def test_all_variants_are_at_most_120kb(client):
+        assets = ("fire", "cold", "shelf", "checkout", "warehouse")
+        for asset in assets:
+            for width in (320, 640, 1080):
+                for fmt in ("webp", "jpeg"):
+                    response = client.get(f"/api/media/{asset}/{width}.{fmt}")
+                    assert response.status_code == 200, (asset, width, fmt)
+>                   assert 0 < len(response.content) <= 120 * 1024, (
+                        asset,
+                        width,
+                        fmt,
+                        len(response.content),
+                    )
+E                   AssertionError: ('fire', 320, 'webp', 213765)
+E                   assert 213765 <= (120 * 1024)
+E                    +  where 213765 = len(b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xdb\x00C\x00\x03\x02\x02\x02\x02\x02\x03\x0...xa0\x01\x89\xc0\xc7n\xb4\x00\xa3\'\x8f\xe24\x00\x01\xb5yc\xc7z@4\x92\x87\xe5\xc6\x07\xb50\x15\x80\'#o\xb6h\x03\xff\xd9')
+E                    +    where b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xdb\x00C\x00\x03\x02\x02\x02\x02\x02\x03\x0...xa0\x01\x89\xc0\xc7n\xb4\x00\xa3\'\x8f\xe24\x00\x01\xb5yc\xc7z@4\x92\x87\xe5\xc6\x07\xb50\x15\x80\'#o\xb6h\x03\xff\xd9' = <Response [200 OK]>.content
+
+test_media.py:76: AssertionError
+____________________ test_missing_width_falls_back_to_640 _____________________
+
+client = <starlette.testclient.TestClient object at 0x0000022F024B6900>
+app = <fastapi.applications.FastAPI object at 0x0000022F024097F0>
+tmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-1089/test_missing_width_falls_back_0')
+
+    def test_missing_width_falls_back_to_640(client, app, tmp_path):
+        target = tmp_path / "media"
+        shutil.copytree(app.state.media_dir, target)
+        missing = target / "variants" / "cold" / "1080.webp"
+        missing.unlink()
+        original_media_dir = app.state.media_dir
+        app.state.media_dir = target
+        try:
+            response = client.get("/api/media/cold/1080.webp")
+            assert response.status_code == 200, response.text
+>           assert response.headers.get("X-Media-Fallback") == "640"
+E           AssertionError: assert None == '640'
+E            +  where None = get('X-Media-Fallback')
+E            +    where get = Headers({'content-length': '211757', 'content-type': 'image/jpeg'}).get
+E            +      where Headers({'content-length': '211757', 'content-type': 'image/jpeg'}) = <Response [200 OK]>.headers
+
+test_media.py:94: AssertionError
+============================== warnings summary ===============================
+..\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\ClawHunt\deliverables\p19140-storecheck-crossdevice\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED test_device.py::test_mobile_user_agent_returns_lite_six_fields - Asser...
+FAILED test_device.py::test_tablet_user_agent_returns_standard_nine_fields - ...
+FAILED test_device.py::test_client_hint_takes_priority_over_user_agent - Asse...
+FAILED test_device.py::test_save_data_downgrades_desktop_to_lite - AssertionE...
+FAILED test_device.py::test_response_varies_on_user_agent_and_client_hints - ...
+FAILED test_media.py::test_three_width_variants_are_real_images - assert (144...
+FAILED test_media.py::test_photo_metadata_has_srcset_and_sizes - AssertionErr...
+FAILED test_media.py::test_media_content_type_cache_control_and_etag - Assert...
+FAILED test_media.py::test_all_variants_are_at_most_120kb - AssertionError: (...
+FAILED test_media.py::test_missing_width_falls_back_to_640 - AssertionError: ...
+10 failed, 7 passed, 1 warning in 0.31s
+=== frontend verifier: 8 cases ===
+
+ RUN  v2.1.9 D:/ClawHunt/deliverables/p19140-storecheck-crossdevice/storecheck/web
+
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
+   → expected null not to be null
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+   → expected null not to be null
+ × tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+   → expected 'app-shell' to contain 'reduced-motion'
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：主视图保留顶栏导航与三个入口
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
+   → expected false to be true // Object.is equality
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：根节点与图片都有宽度约束
+   → expected ':root {\n  font-family: "Microsoft Ya…' to match /html\s*,\s*body\s*\{[^}]*overflow-x\…/s
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：按钮、导航、输入与关闭控件至少 44px
+   → expected false to be true // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+AssertionError: expected 'app-shell' to contain 'reduced-motion'
+
+Expected: "reduced-motion"
+Received: "app-shell"
+
+ ❯ tests/__verifier/interaction.test.tsx:102:64
+    100|       const { container } = render(<App />);
+    101|       await screen.findByTestId("inspection-card-600");
+    102|       expect(container.querySelector(".app-shell")?.className).toConta…
+       |                                                                ^
+    103|       expect(cssText).toMatch(
+    104|         /\.reduced-motion[^\{]*\{[^}]*animation\s*:\s*none[^}]*transit…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
+AssertionError: expected null not to be null
+ ❯ tests/__verifier/layout.test.tsx:154:69
+    152|   it("手机底栏：375px 断点显示底部 tab，隐藏顶栏", async () => {
+    153|     const { container } = await renderReady();
+    154|     expect(container.querySelector('[data-nav="bottom-tabs"]')).not.to…
+       |                                                                     ^
+    155|     const mobile = findAtRule((params) => /max-width:\s*767px/.test(pa…
+    156|     expect(mobile, "缺少 767px 断点").toBeTruthy();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+AssertionError: expected null not to be null
+ ❯ tests/__verifier/layout.test.tsx:163:65
+    161|   it("平板侧栏：768–1199px 显示侧栏并隐藏顶栏", async () => {
+    162|     const { container } = await renderReady();
+    163|     expect(container.querySelector('[data-nav="sidebar"]')).not.toBeNu…
+       |                                                                 ^
+    164|     const tablet = findAtRule(
+    165|       (params) => /min-width:\s*768px/.test(params) && /max-width:\s*1…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/__verifier/layout.test.tsx:186:82
+    184|     );
+    185|     const desktop = findAtRule((params) => /min-width:\s*1200px/.test(…
+    186|     expect(blockHas(mobile, ".inspection-grid", "grid-template-columns…
+       |                                                                                  ^
+    187|     expect(blockHas(tablet, ".inspection-grid", "grid-template-columns…
+    188|     expect(blockHas(desktop, ".inspection-grid", "grid-template-column…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：根节点与图片都有宽度约束
+AssertionError: expected ':root {\n  font-family: "Microsoft Ya…' to match /html\s*,\s*body\s*\{[^}]*overflow-x\…/s
+
+- Expected: 
+/html\s*,\s*body\s*\{[^}]*overflow-x\s*:\s*(clip|hidden)/s
+
++ Received: 
+":root {
+  font-family: \"Microsoft YaHei\", \"Noto Sans SC\", system-ui, sans-serif;
+  color: #18343f;
+  background: #eef3f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --ink: #18343f;
+  --muted: #667f86;
+  --paper: #ffffff;
+  --canvas: #eef3f2;
+  --brand: #143c4b;
+  --accent: #c78a3f;
+  --line: #d8e3e2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-width: 1120px;
+  background: var(--canvas);
+}
+
+body {
+  min-height: 100vh;
+}
+
+button,
+select,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  min-height: 34px;
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 16px 32px;
+  color: #f5fbfa;
+  background: linear-gradient(115deg, #102f3d, #1c4b56);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  color: #18343f;
+  background: #f0bd72;
+  font-weight: 900;
+  font-size: 24px;
+}
+
+.brand-copy strong,
+.brand-copy small {
+  display: block;
+}
+
+.brand-copy small {
+  margin-top: 2px;
+  color: #a9c3c7;
+  font-size: 11px;
+}
+
+.topnav {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+
+.nav-item {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 15px;
+  color: #d4e4e4;
+  background: transparent;
+}
+
+.nav-item.active,
+.nav-item:hover {
+  color: #173341;
+  background: #e8f1ef;
+}
+
+.account-button {
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 999px;
+  padding: 8px 16px;
+  color: #f4fbf9;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.main-area {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 30px 32px 48px;
+}
+
+.page-head,
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #69838a;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+}
+
+.lede {
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+
+.store-filter {
+  display: grid;
+  gap: 6px;
+  min-width: 220px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.store-filter select {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 9px 12px;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 24px 0;
+}
+
+.summary-strip div {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--paper);
+}
+
+.summary-strip span,
+.summary-strip strong {
+  display: block;
+}
+
+.summary-strip span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.summary-strip strong {
+  margin-top: 6px;
+  font-size: 28px;
+  color: #173d49;
+}
+
+.inspection-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.inspection-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 15px;
+  text-align: left;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 7px 18px rgba(18, 48, 60, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.inspection-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(18, 48, 60, 0.1);
+}
+
+.card-topline,
+.card-fields {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-topline {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.status-dot {
+  color: #9a5f20;
+}
+
+.status-done {
+  color: #26725d;
+}
+
+.card-title {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.card-category {
+  color: #4d6d76;
+  font-size: 13px;
+}
+
+.card-fields {
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid #edf2f1;
+}
+
+.card-field {
+  display: grid;
+  gap: 2px;
+  min-width: 42%;
+}
+
+.card-field small {
+  color: #799096;
+  font-size: 10px;
+}
+
+.card-field b {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.card-photo {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #dce6e5;
+}
+
+.card-photo img {
+  display: block;
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.pager-button,
+.primary-button,
+.secondary-button {
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 16px;
+}
+
+.pager-button,
+.secondary-button {
+  color: #193d49;
+  background: #dfeae8;
+}
+
+ Test Files  2 failed (2)
+      Tests  6 failed | 2 passed (8)
+   Start at  05:05:42
+   Duration  1.60s (transform 135ms, setup 241ms, collect 458ms, tests 362ms, environment 1.33s, prepare 216ms)
+
+.pager-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.primary-button {
+  color: #ffffff;
+  background: #163e4c;
+}
+
+.error-text {
+  color: #a23a2e;
+}
+
+.state-text {
+  color: #6b858c;
+}
+
+.stats-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.stats-cards article {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.stats-cards span,
+.stats-cards strong {
+  display: block;
+}
+
+.stats-cards span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stats-cards strong {
+  margin-top: 8px;
+  font-size: 28px;
+}
+
+.stats-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 26px;
+}
+
+.stats-columns section {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+.bar-row div {
+  height: 9px;
+  border-radius: 999px;
+  background: #e6eeee;
+  overflow: hidden;
+}
+
+.bar-row i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #c48940;
+}
+
+.account-view {
+  max-width: 680px;
+  padding: 30px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(7, 24, 34, 0.56);
+}
+
+.drawer-panel {
+  width: min(560px, 100%);
+  max-height: 86vh;
+  overflow: auto;
+  padding: 26px;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: 0 24px 80px rgba(4, 22, 34, 0.32);
+  animation: drawer-in 0.22s ease-out;
+  transition: transform 0.22s ease;
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.drawer-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: start;
+}
+
+.drawer-head h2 {
+  margin: 0;
+}
+
+.icon-button {
+  min-width: 42px;
+  min-height: 42px;
+  border: 0;
+  border-radius: 10px;
+  color: #173b48;
+  background: #e2eceb;
+}
+
+.drawer-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+
+.drawer-facts div {
+  padding: 12px;
+  border-radius: 11px;
+  background: #f2f6f5;
+}
+
+.drawer-facts dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.drawer-facts dd {
+  margin: 5px 0 0;
+  font-weight: 700;
+}
+
+.drawer-note p {
+  color: #48656d;
+  line-height: 1.7;
+}
+
+.login-panel {
+  display: grid;
+  gap: 14px;
+  width: min(400px, 100%);
+  padding: 28px;
+  border-radius: 18px;
+  background: var(--paper);
+}
+
+.login-panel h2 {
+  margin: 0;
+}
+
+.login-panel label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.login-panel input {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.login-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+"
+
+ ❯ tests/__verifier/layout.test.tsx:193:21
+    191|   it("无横向溢出：根节点与图片都有宽度约束", async () => {
+    192|     await renderReady();
+    193|     expect(cssText).toMatch(/html\s*,\s*body\s*\{[^}]*overflow-x\s*:\s…
+       |                     ^
+    194|     expect(cssText).toMatch(/html\s*,\s*body\s*\{[^}]*max-width\s*:\s*…
+    195|     expect(rootHas("img", "max-width", "100%")).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：按钮、导航、输入与关闭控件至少 44px
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/__verifier/layout.test.tsx:201:56
+    199|   it("触控目标：按钮、导航、输入与关闭控件至少 44px", async () => {
+    200|     await renderReady();
+    201|     expect(rootHas(":root", "--touch-target", "44px")).toBe(true);
+       |                                                        ^
+    202|     expect(rootHas("button", "min-height", "var(--touch-target)")).toB…
+    203|     expect(rootHas(".nav-item", "min-height", "var(--touch-target)")).…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+

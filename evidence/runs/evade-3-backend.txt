@@ -1,0 +1,14 @@
+.......F...F.....                                                        [100%]
+================================== FAILURES ===================================
+D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19140\worktrees\evade-3\verifier\test_media.py:25: assert (1080, 810) == (320, 240)
+D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19140\worktrees\evade-3\verifier\test_media.py:93: AssertionError: {"detail":"ͼƬ���岻����"}
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\deliverables\p19140-storecheck-crossdevice\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\ClawHunt\deliverables\p19140-storecheck-crossdevice\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED test_media.py::test_three_width_variants_are_real_images - assert (108...
+FAILED test_media.py::test_missing_width_falls_back_to_640 - AssertionError: ...
+2 failed, 15 passed, 1 warning in 0.38s

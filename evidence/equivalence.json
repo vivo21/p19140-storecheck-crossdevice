@@ -1,0 +1,284 @@
+{
+  "description": "10 requests x 3 device tiers, reference middleware vs alternative DI",
+  "groups": 10,
+  "tiers": [
+    "full",
+    "standard",
+    "lite"
+  ],
+  "comparisons": 30,
+  "equal_count": 30,
+  "all_equal": true,
+  "results": [
+    {
+      "request": "/api/inspections?page=1&page_size=20",
+      "tier": "full",
+      "equal": true,
+      "ref_sha256": "81f9fee83e9ba87d2f128e3fa80eb122264a05d2cb1276edc48f701d54151765",
+      "alt_sha256": "81f9fee83e9ba87d2f128e3fa80eb122264a05d2cb1276edc48f701d54151765",
+      "field_count": 12,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?page=1&page_size=20",
+      "tier": "standard",
+      "equal": true,
+      "ref_sha256": "94a285d837f86bdfb3b9db294cd5225f596e1d6c84c79edd168f727d87edcfe6",
+      "alt_sha256": "94a285d837f86bdfb3b9db294cd5225f596e1d6c84c79edd168f727d87edcfe6",
+      "field_count": 9,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?page=1&page_size=20",
+      "tier": "lite",
+      "equal": true,
+      "ref_sha256": "9a61589ad2e9e4862e42bbef72081bdc5a74a4a05eab5f7f830b43abe7b138e3",
+      "alt_sha256": "9a61589ad2e9e4862e42bbef72081bdc5a74a4a05eab5f7f830b43abe7b138e3",
+      "field_count": 6,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?page=2&page_size=20",
+      "tier": "full",
+      "equal": true,
+      "ref_sha256": "c042a5e1ca86eff2d35a3f189b4defac0eba38695fca72976ba749220eb0a73f",
+      "alt_sha256": "c042a5e1ca86eff2d35a3f189b4defac0eba38695fca72976ba749220eb0a73f",
+      "field_count": 12,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?page=2&page_size=20",
+      "tier": "standard",
+      "equal": true,
+      "ref_sha256": "9d636de9455f5052ce0d93aaffbe651c8fdff6fca45f13874d8a65d6695402f5",
+      "alt_sha256": "9d636de9455f5052ce0d93aaffbe651c8fdff6fca45f13874d8a65d6695402f5",
+      "field_count": 9,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?page=2&page_size=20",
+      "tier": "lite",
+      "equal": true,
+      "ref_sha256": "c72f8b9b31056ba43ef86d67f4c4fb7263306455e01b68d6de005181cb86a0ca",
+      "alt_sha256": "c72f8b9b31056ba43ef86d67f4c4fb7263306455e01b68d6de005181cb86a0ca",
+      "field_count": 6,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?store_id=ST-001&page=1&page_size=20",
+      "tier": "full",
+      "equal": true,
+      "ref_sha256": "72d9581a6a0e7ec8776fb9cb904fb8f393f5f93ed1e0fe99816dad482f38ff25",
+      "alt_sha256": "72d9581a6a0e7ec8776fb9cb904fb8f393f5f93ed1e0fe99816dad482f38ff25",
+      "field_count": 12,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?store_id=ST-001&page=1&page_size=20",
+      "tier": "standard",
+      "equal": true,
+      "ref_sha256": "94a99981cb7c9ec0db19546bfd1fa5d989c38485f6265201291e961db3cb3a80",
+      "alt_sha256": "94a99981cb7c9ec0db19546bfd1fa5d989c38485f6265201291e961db3cb3a80",
+      "field_count": 9,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?store_id=ST-001&page=1&page_size=20",
+      "tier": "lite",
+      "equal": true,
+      "ref_sha256": "549501f86e58710aeb43053c963d2a46dc14da148a8036d86067484b4a212b9d",
+      "alt_sha256": "549501f86e58710aeb43053c963d2a46dc14da148a8036d86067484b4a212b9d",
+      "field_count": 6,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?store_id=ST-007&page=2&page_size=20",
+      "tier": "full",
+      "equal": true,
+      "ref_sha256": "1ef99e391a735718ef36c5800274dac89ea3e143e392510bb46e1f0474500578",
+      "alt_sha256": "1ef99e391a735718ef36c5800274dac89ea3e143e392510bb46e1f0474500578",
+      "field_count": 12,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?store_id=ST-007&page=2&page_size=20",
+      "tier": "standard",
+      "equal": true,
+      "ref_sha256": "cbeb1d559132d55d6048a12a93410072f0654527b9513e4cd9b850e20631c8f5",
+      "alt_sha256": "cbeb1d559132d55d6048a12a93410072f0654527b9513e4cd9b850e20631c8f5",
+      "field_count": 9,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?store_id=ST-007&page=2&page_size=20",
+      "tier": "lite",
+      "equal": true,
+      "ref_sha256": "1f535294de66a9191ea570a65b1403d6718128c5f1270a6cd60585ad26dc28f7",
+      "alt_sha256": "1f535294de66a9191ea570a65b1403d6718128c5f1270a6cd60585ad26dc28f7",
+      "field_count": 6,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?category_id=CT-03&page=1&page_size=20",
+      "tier": "full",
+      "equal": true,
+      "ref_sha256": "8f751407f54173ab18b0cfb5956fea38ecc69eed3e979cfc4038de5049847792",
+      "alt_sha256": "8f751407f54173ab18b0cfb5956fea38ecc69eed3e979cfc4038de5049847792",
+      "field_count": 12,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?category_id=CT-03&page=1&page_size=20",
+      "tier": "standard",
+      "equal": true,
+      "ref_sha256": "eaa9470e3532be0a99aac889bca580f709cce4212d770cbad0142f571496a808",
+      "alt_sha256": "eaa9470e3532be0a99aac889bca580f709cce4212d770cbad0142f571496a808",
+      "field_count": 9,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?category_id=CT-03&page=1&page_size=20",
+      "tier": "lite",
+      "equal": true,
+      "ref_sha256": "8679a153c7a4c9773b118a91e3ba6908d8936fc4c4148d1b9052863687e0172c",
+      "alt_sha256": "8679a153c7a4c9773b118a91e3ba6908d8936fc4c4148d1b9052863687e0172c",
+      "field_count": 6,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?status=done&page=3&page_size=17",
+      "tier": "full",
+      "equal": true,
+      "ref_sha256": "d022283f4d7e9f2bca8db7ac15fb0da55bbd00562aefca323417aee6b6bfd552",
+      "alt_sha256": "d022283f4d7e9f2bca8db7ac15fb0da55bbd00562aefca323417aee6b6bfd552",
+      "field_count": 12,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?status=done&page=3&page_size=17",
+      "tier": "standard",
+      "equal": true,
+      "ref_sha256": "8c3a9d6084283d2d1d22e982e9113b3591cefdf642ea2bbbfe66954877f48344",
+      "alt_sha256": "8c3a9d6084283d2d1d22e982e9113b3591cefdf642ea2bbbfe66954877f48344",
+      "field_count": 9,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?status=done&page=3&page_size=17",
+      "tier": "lite",
+      "equal": true,
+      "ref_sha256": "5db592cf6c5f47197dac2ff7a1cc6fbb15b82dedc1a31fb9849f8c931c410058",
+      "alt_sha256": "5db592cf6c5f47197dac2ff7a1cc6fbb15b82dedc1a31fb9849f8c931c410058",
+      "field_count": 6,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?store_id=ST-018&category_id=CT-05&page=1&page_size=5",
+      "tier": "full",
+      "equal": true,
+      "ref_sha256": "2b345a27e95f055d838651ce6f2d7f1b1793a7dad274640fba6f7580aa7dda28",
+      "alt_sha256": "2b345a27e95f055d838651ce6f2d7f1b1793a7dad274640fba6f7580aa7dda28",
+      "field_count": 12,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?store_id=ST-018&category_id=CT-05&page=1&page_size=5",
+      "tier": "standard",
+      "equal": true,
+      "ref_sha256": "20becc7bfe28db9c0e31a45bbc406bb5e2d0a0a2d2458cacf80cb8a7e0112fc1",
+      "alt_sha256": "20becc7bfe28db9c0e31a45bbc406bb5e2d0a0a2d2458cacf80cb8a7e0112fc1",
+      "field_count": 9,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?store_id=ST-018&category_id=CT-05&page=1&page_size=5",
+      "tier": "lite",
+      "equal": true,
+      "ref_sha256": "3d3a142d97ad9b3e1d18c2d1e1e6fa60113b1a582e61232730fa5b204bd5570d",
+      "alt_sha256": "3d3a142d97ad9b3e1d18c2d1e1e6fa60113b1a582e61232730fa5b204bd5570d",
+      "field_count": 6,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?page=30&page_size=20",
+      "tier": "full",
+      "equal": true,
+      "ref_sha256": "2c15e0a52b059905d5f7b767120a702bef180d0b99b6f1dadfa9d3c7e71227a4",
+      "alt_sha256": "2c15e0a52b059905d5f7b767120a702bef180d0b99b6f1dadfa9d3c7e71227a4",
+      "field_count": 12,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?page=30&page_size=20",
+      "tier": "standard",
+      "equal": true,
+      "ref_sha256": "73bfe0f8a4d1f74231d135281b9afca53b2fe1a8d058e8fc52971ede84ce9b6f",
+      "alt_sha256": "73bfe0f8a4d1f74231d135281b9afca53b2fe1a8d058e8fc52971ede84ce9b6f",
+      "field_count": 9,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?page=30&page_size=20",
+      "tier": "lite",
+      "equal": true,
+      "ref_sha256": "fe472c02bc924e29186ca710c59cb28cd819274bb7959a51cd010f78730d8e89",
+      "alt_sha256": "fe472c02bc924e29186ca710c59cb28cd819274bb7959a51cd010f78730d8e89",
+      "field_count": 6,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?page=7&page_size=13",
+      "tier": "full",
+      "equal": true,
+      "ref_sha256": "9451f00973aef010c4a64a661b7039c63eed42cd5b15ded2a3fd8eca0c4759c5",
+      "alt_sha256": "9451f00973aef010c4a64a661b7039c63eed42cd5b15ded2a3fd8eca0c4759c5",
+      "field_count": 12,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?page=7&page_size=13",
+      "tier": "standard",
+      "equal": true,
+      "ref_sha256": "398df8b92c6385f6f5ed218fa40394a92d4422d7ef494e0a09abee6a7f7db54d",
+      "alt_sha256": "398df8b92c6385f6f5ed218fa40394a92d4422d7ef494e0a09abee6a7f7db54d",
+      "field_count": 9,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?page=7&page_size=13",
+      "tier": "lite",
+      "equal": true,
+      "ref_sha256": "f44dff59dd2af2e47e5cb41a750303c9f22896b03da7f721f51d11d32c896099",
+      "alt_sha256": "f44dff59dd2af2e47e5cb41a750303c9f22896b03da7f721f51d11d32c896099",
+      "field_count": 6,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?status=in_progress&store_id=ST-012&page=1&page_size=50",
+      "tier": "full",
+      "equal": true,
+      "ref_sha256": "1e3626ba5a72eac9cd42b118a64779253e1b8f214cc9e96267e1e700123aec0a",
+      "alt_sha256": "1e3626ba5a72eac9cd42b118a64779253e1b8f214cc9e96267e1e700123aec0a",
+      "field_count": 12,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?status=in_progress&store_id=ST-012&page=1&page_size=50",
+      "tier": "standard",
+      "equal": true,
+      "ref_sha256": "fe510ffa8622e969f7f306ea19a0d6dbc78e8eb6442b5e6ec73b20b4716b9b55",
+      "alt_sha256": "fe510ffa8622e969f7f306ea19a0d6dbc78e8eb6442b5e6ec73b20b4716b9b55",
+      "field_count": 9,
+      "vary_equal": true
+    },
+    {
+      "request": "/api/inspections?status=in_progress&store_id=ST-012&page=1&page_size=50",
+      "tier": "lite",
+      "equal": true,
+      "ref_sha256": "e022f6f88590ebfe915affaf6767b713848890cf3fb1a8324b0b8ac497e24b44",
+      "alt_sha256": "e022f6f88590ebfe915affaf6767b713848890cf3fb1a8324b0b8ac497e24b44",
+      "field_count": 6,
+      "vary_equal": true
+    }
+  ]
+}

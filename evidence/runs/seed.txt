@@ -1,0 +1,6 @@
+seed=20261224
+regions=3 stores=18 categories=5 inspections=600
+regions={"ST-001":34,"ST-002":33,"ST-003":33,"ST-004":33,"ST-005":33,"ST-006":34,"ST-007":34,"ST-008":33,"ST-009":33,"ST-010":33,"ST-011":33,"ST-012":34,"ST-013":34,"ST-014":33,"ST-015":33,"ST-016":33,"ST-017":33,"ST-018":34}
+status={"pending":200,"in_progress":200,"done":200}
+categories={"CT-01":120,"CT-02":120,"CT-03":120,"CT-04":120,"CT-05":120}
+sha256=de30732d8422f1348b27bbd0af2de0e81f13f5375e806d00f46f05271da850b9

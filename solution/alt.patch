@@ -1,0 +1,1291 @@
+diff --git a/storecheck/app/deps.py b/storecheck/app/deps.py
+index 253e42c..9657b9f 100644
+--- a/storecheck/app/deps.py
++++ b/storecheck/app/deps.py
+@@ -6,6 +6,7 @@ from fastapi import Header, HTTPException, Request
+ from sqlalchemy.orm import Session
+ 
+ from .auth import manager_for
++from .device import DeviceProfile, detect_device
+ 
+ 
+ def get_session(request: Request) -> Iterator[Session]:
+@@ -25,7 +26,6 @@ def get_current_manager(authorization: str | None = Header(default=None)):
+     return manager
+ 
+ 
+-def detect_device(request: Request) -> str:
+-    """Desktop baseline: only a coarse Mobile substring check."""
+-    user_agent = request.headers.get("user-agent", "")
+-    return "mobile" if "Mobile" in user_agent else "full"
++def get_device_profile(request: Request) -> DeviceProfile:
++    """Alternative to middleware: resolve the device through FastAPI DI."""
++    return detect_device(request.headers)
+diff --git a/storecheck/app/device.py b/storecheck/app/device.py
+new file mode 100644
+index 0000000..0fe476f
+--- /dev/null
++++ b/storecheck/app/device.py
+@@ -0,0 +1,103 @@
++from __future__ import annotations
++
++from dataclasses import dataclass
++from typing import Literal, Mapping
++
++from starlette.middleware.base import BaseHTTPMiddleware
++
++
++Tier = Literal["lite", "standard", "full"]
++
++LITE_FIELDS = ("id", "store_name", "category", "status", "scheduled_at", "photo")
++STANDARD_FIELDS = (
++    "id",
++    "store_name",
++    "region",
++    "category",
++    "status",
++    "priority",
++    "assignee",
++    "scheduled_at",
++    "photo",
++)
++FULL_FIELDS = (
++    "id",
++    "code",
++    "store_id",
++    "store_name",
++    "region",
++    "category",
++    "status",
++    "priority",
++    "assignee",
++    "scheduled_at",
++    "score",
++    "photo",
++)
++TIER_FIELDS: dict[str, tuple[str, ...]] = {
++    "lite": LITE_FIELDS,
++    "standard": STANDARD_FIELDS,
++    "full": FULL_FIELDS,
++}
++TIER_WIDTHS = {"lite": 320, "standard": 640, "full": 1080}
++VARY_HEADER = "User-Agent, Sec-CH-UA, Sec-CH-UA-Mobile, Sec-CH-UA-Platform, Save-Data"
++
++
++@dataclass(frozen=True)
++class DeviceProfile:
++    tier: Tier
++    fields: tuple[str, ...]
++    image_width: int
++
++    @classmethod
++    def for_tier(cls, tier: Tier) -> "DeviceProfile":
++        return cls(tier=tier, fields=TIER_FIELDS[tier], image_width=TIER_WIDTHS[tier])
++
++    @property
++    def field_count(self) -> int:
++        return len(self.fields)
++
++
++def _ua_is_tablet(user_agent: str) -> bool:
++    lowered = user_agent.lower()
++    if "ipad" in lowered or "tablet" in lowered:
++        return True
++    return "android" in lowered and "mobile" not in lowered
++
++
++def _ua_is_phone(user_agent: str) -> bool:
++    lowered = user_agent.lower()
++    return any(token in lowered for token in ("iphone", "windows phone")) or (
++        "mobile" in lowered and not _ua_is_tablet(user_agent)
++    )
++
++
++def detect_device(headers: Mapping[str, str]) -> DeviceProfile:
++    """Client Hints win over User-Agent. Save-Data always forces lite."""
++    user_agent = headers.get("user-agent", "")
++    save_data = headers.get("save-data", "").strip().lower() == "on"
++    if save_data:
++        return DeviceProfile.for_tier("lite")
++
++    ch_mobile = headers.get("sec-ch-ua-mobile")
++    platform = headers.get("sec-ch-ua-platform", "").strip().strip('"').lower()
++    if ch_mobile is not None:
++        if ch_mobile.strip() == "?1":
++            return DeviceProfile.for_tier("lite")
++        if platform in {"android", "ipados", "ios", "chrome os"}:
++            return DeviceProfile.for_tier("standard")
++        if platform in {"windows", "macos", "linux"}:
++            return DeviceProfile.for_tier("full")
++        return DeviceProfile.for_tier("standard" if _ua_is_tablet(user_agent) else "full")
++
++    if _ua_is_tablet(user_agent):
++        return DeviceProfile.for_tier("standard")
++    if _ua_is_phone(user_agent):
++        return DeviceProfile.for_tier("lite")
++    return DeviceProfile.for_tier("full")
++
++
++class DeviceProfileMiddleware(BaseHTTPMiddleware):
++    async def dispatch(self, request, call_next):
++        request.state.device = detect_device(request.headers)
++        return await call_next(request)
+diff --git a/storecheck/app/main.py b/storecheck/app/main.py
+index 02987ef..b9fc0b1 100644
+--- a/storecheck/app/main.py
++++ b/storecheck/app/main.py
+@@ -10,14 +10,11 @@ from sqlalchemy.orm import Session
+ 
+ from . import auth, config
+ from .db import make_engine, make_session_factory
+-from .deps import detect_device, get_current_manager, get_session
++from .device import DeviceProfile, VARY_HEADER
++from .deps import get_current_manager, get_device_profile, get_session
+ from .schemas import InspectionCreate, LoginRequest
+ from .seed import seed_if_empty
+-from .serializers import (
+-    DESKTOP_FIELDS,
+-    serialize_detail,
+-    serialize_page,
+-)
++from .serializers import serialize_detail, serialize_page
+ from .services import inspections as inspection_service
+ from .services import media as media_service
+ from .services import push as push_service
+@@ -59,25 +56,23 @@ def create_app(
+ 
+     @app.get("/api/inspections")
+     def inspections(
+-        request: Request,
+         page: int = Query(default=1, ge=1),
+         page_size: int = Query(default=20, ge=1, le=50),
+         store_id: str | None = Query(default=None, max_length=8),
+         category_id: str | None = Query(default=None, max_length=8),
+         status: str | None = Query(default=None, pattern="^(pending|in_progress|done)$"),
++        profile: DeviceProfile = Depends(get_device_profile),
+         session: Session = Depends(get_session),
+     ) -> JSONResponse:
+         rows, total, pages = inspection_service.list_inspections(
+             session, page, page_size, store_id, category_id, status
+         )
+-        tier = detect_device(request)
+         payload = serialize_page(
+             rows,
+             page,
+             page_size,
+             total,
+-            tier=tier,
+-            field_names=DESKTOP_FIELDS,
++            profile=profile,
+             filters={
+                 "store_id": store_id,
+                 "category_id": category_id,
+@@ -85,18 +80,20 @@ def create_app(
+             },
+         )
+         payload["pagination"]["pages"] = pages
+-        return JSONResponse(payload, headers={"Vary": "User-Agent"})
++        return JSONResponse(payload, headers={"Vary": VARY_HEADER})
+ 
+     @app.get("/api/inspections/{inspection_id}")
+     def inspection_detail(
+         inspection_id: int,
+-        request: Request,
++        profile: DeviceProfile = Depends(get_device_profile),
+         session: Session = Depends(get_session),
+     ) -> JSONResponse:
+         inspection = inspection_service.get_inspection(session, inspection_id)
+         if inspection is None:
+             raise HTTPException(status_code=404, detail="巡检记录不存在")
+-        return JSONResponse(serialize_detail(inspection), headers={"Vary": "User-Agent"})
++        return JSONResponse(
++            serialize_detail(inspection, profile), headers={"Vary": VARY_HEADER}
++        )
+ 
+     @app.post("/api/inspections", status_code=201)
+     def create_inspection(
+@@ -148,6 +145,8 @@ def create_app(
+             )
+         except KeyError:
+             raise HTTPException(status_code=404, detail="图片变体不存在")
++        if request.headers.get("if-none-match") == headers.get("ETag"):
++            return Response(status_code=304, headers=headers)
+         return Response(content=content, media_type=content_type, headers=headers)
+ 
+     if config.WEB_DIST_DIR.is_dir():
+diff --git a/storecheck/app/serializers.py b/storecheck/app/serializers.py
+index 4a2997b..183ce21 100644
+--- a/storecheck/app/serializers.py
++++ b/storecheck/app/serializers.py
+@@ -4,37 +4,42 @@ from datetime import datetime, timezone
+ from math import ceil
+ from typing import Any
+ 
++from .device import DeviceProfile
+ from .models import Inspection
+ 
+ 
+-DESKTOP_FIELDS = [
+-    "id",
+-    "code",
+-    "store_id",
+-    "store_name",
+-    "region",
+-    "category",
+-    "status",
+-    "priority",
+-    "assignee",
+-    "scheduled_at",
+-    "score",
+-    "photo",
+-]
+-
+-
+ def iso_z(value: datetime) -> str:
+     if value.tzinfo is None:
+         value = value.replace(tzinfo=timezone.utc)
+     return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+ 
+ 
+-def _photo_url(inspection: Inspection) -> str:
+-    return f"/api/media/{inspection.category.asset}/1080.webp"
++def _photo_payload(inspection: Inspection, profile: DeviceProfile) -> dict[str, Any]:
++    asset = inspection.category.asset
++    width = profile.image_width
++    if profile.tier == "full":
++        widths = (320, 640, 1080)
++        sizes = "(min-width: 1200px) 25vw, (min-width: 768px) 50vw, 100vw"
++    elif profile.tier == "standard":
++        widths = (320, 640)
++        sizes = "(min-width: 768px) 50vw, 100vw"
++    else:
++        widths = (320,)
++        sizes = "100vw"
++    return {
++        "asset": asset,
++        "alt": f"{inspection.category.name}巡检示意图",
++        "width": width,
++        "url": f"/api/media/{asset}/{width}.webp",
++        "jpeg": f"/api/media/{asset}/{width}.jpeg",
++        "srcset": ", ".join(f"/api/media/{asset}/{item}.webp {item}w" for item in widths),
++        "sizes": sizes,
++    }
+ 
+ 
+ def serialize_inspection(
+-    inspection: Inspection, fields: list[str] | None = None
++    inspection: Inspection,
++    profile: DeviceProfile,
+ ) -> dict[str, Any]:
+     values: dict[str, Any] = {
+         "id": inspection.id,
+@@ -48,10 +53,9 @@ def serialize_inspection(
+         "assignee": inspection.assignee,
+         "scheduled_at": iso_z(inspection.scheduled_at),
+         "score": inspection.score,
+-        "photo": _photo_url(inspection),
++        "photo": _photo_payload(inspection, profile),
+     }
+-    selected = fields or DESKTOP_FIELDS
+-    return {field: values[field] for field in selected}
++    return {field: values[field] for field in profile.fields}
+ 
+ 
+ def serialize_page(
+@@ -59,13 +63,11 @@ def serialize_page(
+     page: int,
+     page_size: int,
+     total: int,
+-    tier: str = "full",
+-    field_names: list[str] | None = None,
++    profile: DeviceProfile,
+     filters: dict[str, Any] | None = None,
+ ) -> dict[str, Any]:
+-    selected = field_names or DESKTOP_FIELDS
+     return {
+-        "items": [serialize_inspection(item, selected) for item in inspections],
++        "items": [serialize_inspection(item, profile) for item in inspections],
+         "pagination": {
+             "page": page,
+             "page_size": page_size,
+@@ -73,17 +75,22 @@ def serialize_page(
+             "pages": ceil(total / page_size) if total else 0,
+         },
+         "device": {
+-            "tier": tier,
+-            "field_count": len(selected),
+-            "field_names": selected,
++            "tier": profile.tier,
++            "field_count": profile.field_count,
++            "field_names": list(profile.fields),
+         },
+         "filters": filters or {},
+     }
+ 
+ 
+-def serialize_detail(inspection: Inspection) -> dict[str, Any]:
+-    payload = serialize_inspection(inspection)
++def serialize_detail(
++    inspection: Inspection, profile: DeviceProfile | None = None
++) -> dict[str, Any]:
++    payload = serialize_inspection(inspection, profile or DeviceProfile.for_tier("full"))
+     payload["title"] = inspection.title
++    payload["assignee"] = inspection.assignee
++    payload["region"] = inspection.store.region.name
++    payload["priority"] = inspection.priority
+     payload["notes"] = inspection.notes
+     payload["store_address"] = inspection.store.address
+     return payload
+diff --git a/storecheck/app/services/media.py b/storecheck/app/services/media.py
+index 2fbd425..8a8d642 100644
+--- a/storecheck/app/services/media.py
++++ b/storecheck/app/services/media.py
+@@ -1,5 +1,6 @@
+ from __future__ import annotations
+ 
++import hashlib
+ from pathlib import Path
+ 
+ 
+@@ -17,9 +18,22 @@ def validate_variant(asset_id: str, width: int, fmt: str) -> None:
+ def render_media(
+     media_dir: Path, asset_id: str, width: int, fmt: str
+ ) -> tuple[bytes, str, dict[str, str]]:
+-    """Desktop baseline serves the largest source image for every request."""
++    """Serve a generated width/format variant, falling back to the 640 file."""
+     validate_variant(asset_id, width, fmt)
+-    source = Path(media_dir) / "source" / f"{asset_id}.jpg"
+-    if not source.is_file():
+-        raise KeyError("media source missing")
+-    return source.read_bytes(), "image/jpeg", {}
++    root = Path(media_dir) / "variants" / asset_id
++    path = root / f"{width}.{fmt}"
++    fallback = False
++    if not path.is_file():
++        path = root / f"640.{fmt}"
++        fallback = True
++    if not path.is_file():
++        raise KeyError("media variant missing")
++    content = path.read_bytes()
++    etag = '"' + hashlib.sha256(content).hexdigest() + '"'
++    headers = {
++        "ETag": etag,
++        "Cache-Control": "public, max-age=31536000, immutable",
++    }
++    if fallback:
++        headers["X-Media-Fallback"] = "640"
++    return content, CONTENT_TYPES[fmt], headers
+diff --git a/storecheck/web/src/App.tsx b/storecheck/web/src/App.tsx
+index 727f15d..05471f6 100644
+--- a/storecheck/web/src/App.tsx
++++ b/storecheck/web/src/App.tsx
+@@ -1,6 +1,10 @@
+-import { FormEvent, useEffect, useMemo, useState } from "react";
++import { FormEvent, useEffect, useState } from "react";
+ import { getInspection, getInspections, getStats, getStores, login, readToken, writeToken } from "./api";
+ import InspectionDrawer from "./components/InspectionDrawer";
++import InspectionGrid from "./components/InspectionGrid";
++import LoginPanel from "./components/LoginPanel";
++import Navbar from "./components/Navbar";
++import { useReducedMotion } from "./hooks/useReducedMotion";
+ import type {
+   InspectionItem,
+   InspectionPage,
+@@ -9,62 +13,12 @@ import type {
+   StoreOption,
+ } from "./types";
+ 
+-const FIELD_LABELS: Record<string, string> = {
+-  id: "编号",
+-  code: "巡检码",
+-  store_id: "门店编码",
+-  store_name: "门店",
+-  region: "区域",
+-  category: "巡检项",
+-  title: "巡项名称",
+-  status: "状态",
+-  priority: "优先级",
+-  assignee: "负责人",
+-  scheduled_at: "计划时间",
+-  score: "评分",
+-  photo: "现场图",
+-};
+-
+ const STATUS_LABELS: Record<string, string> = {
+   pending: "待巡检",
+   in_progress: "巡检中",
+   done: "已完成",
+ };
+ 
+-const PRIORITY_LABELS: Record<string, string> = {
+-  high: "加急",
+-  normal: "常规",
+-  low: "低优先",
+-};
+-
+-const VIEW_LABELS: Record<string, string> = {
+-  inspections: "巡检记录",
+-  stats: "统计",
+-  account: "账户",
+-};
+-
+-function formatTime(value: unknown): string {
+-  if (typeof value !== "string") return "—";
+-  const date = new Date(value);
+-  if (Number.isNaN(date.getTime())) return value;
+-  return new Intl.DateTimeFormat("zh-CN", {
+-    timeZone: "Asia/Shanghai",
+-    month: "numeric",
+-    day: "numeric",
+-    hour: "2-digit",
+-    minute: "2-digit",
+-    hour12: false,
+-  }).format(date);
+-}
+-
+-function displayValue(key: string, value: unknown): string {
+-  if (value === null || value === undefined) return "—";
+-  if (key === "status") return STATUS_LABELS[String(value)] ?? String(value);
+-  if (key === "priority") return PRIORITY_LABELS[String(value)] ?? String(value);
+-  if (key === "scheduled_at") return formatTime(value);
+-  return String(value);
+-}
+-
+ function StatsPanel({ storeId }: { storeId: string }) {
+   const [stats, setStats] = useState<StatsResponse | null>(null);
+   const [error, setError] = useState("");
+@@ -101,7 +55,9 @@ function StatsPanel({ storeId }: { storeId: string }) {
+           <h2>按巡检项</h2>
+           {stats.by_category.map((row) => (
+             <div className="bar-row" key={row.name}>
+-              <span>{row.name}</span><div><i style={{ width: `${(row.count / Math.max(stats.total, 1)) * 100}%` }} /></div><b>{row.count}</b>
++              <span>{row.name}</span>
++              <div><i style={{ width: `${(row.count / Math.max(stats.total, 1)) * 100}%` }} /></div>
++              <b>{row.count}</b>
+             </div>
+           ))}
+         </section>
+@@ -109,7 +65,9 @@ function StatsPanel({ storeId }: { storeId: string }) {
+           <h2>按状态</h2>
+           {stats.by_status.map((row) => (
+             <div className="bar-row" key={row.status}>
+-              <span>{STATUS_LABELS[row.status] ?? row.status}</span><div><i style={{ width: `${(row.count / Math.max(stats.total, 1)) * 100}%` }} /></div><b>{row.count}</b>
++              <span>{STATUS_LABELS[row.status] ?? row.status}</span>
++              <div><i style={{ width: `${(row.count / Math.max(stats.total, 1)) * 100}%` }} /></div>
++              <b>{row.count}</b>
+             </div>
+           ))}
+         </section>
+@@ -133,6 +91,7 @@ export default function App() {
+   const [username, setUsername] = useState("duty_manager");
+   const [password, setPassword] = useState("storecheck-demo");
+   const [loginError, setLoginError] = useState("");
++  const reducedMotion = useReducedMotion();
+ 
+   useEffect(() => {
+     getStores().then(setStores).catch(() => setStores([]));
+@@ -159,10 +118,7 @@ export default function App() {
+ 
+   const items = pageData?.items ?? [];
+   const pagination = pageData?.pagination;
+-  const fieldNames = useMemo(
+-    () => pageData?.device.field_names ?? Object.keys(FIELD_LABELS).slice(0, 12),
+-    [pageData],
+-  );
++  const fieldNames = pageData?.device.field_names ?? [];
+ 
+   async function openInspection(item: InspectionItem) {
+     try {
+@@ -187,28 +143,18 @@ export default function App() {
+   }
+ 
+   return (
+-    <div className="app-shell" data-testid="app-shell">
+-      <header className="topbar" data-nav="topbar">
+-        <a className="brand" href="#top" aria-label="StoreCheck 首页">
+-          <span className="brand-mark">S</span>
+-          <span className="brand-copy"><strong>StoreCheck</strong><small>门店巡检看板</small></span>
+-        </a>
+-        <nav className="topnav" aria-label="主导航">
+-          {Object.entries(VIEW_LABELS).map(([value, label]) => (
+-            <button
+-              key={value}
+-              type="button"
+-              className={`nav-item${activeView === value ? " active" : ""}`}
+-              onClick={() => setActiveView(value)}
+-            >
+-              {label}
+-            </button>
+-          ))}
+-        </nav>
+-        <button type="button" className="account-button" onClick={() => setLoginOpen(true)}>
+-          {token ? manager?.name ?? "值班店长" : "店长登录"}
+-        </button>
+-      </header>
++    <div className="layout-root">
++      <div
++        className={`app-shell${reducedMotion ? " reduced-motion" : ""}`}
++        data-testid="app-shell"
++      >
++      <Navbar
++        activeView={activeView}
++        onSelect={setActiveView}
++        token={token}
++        manager={manager}
++        onLogin={() => setLoginOpen(true)}
++      />
+ 
+       <main className="main-area" id="top">
+         {activeView === "inspections" ? (
+@@ -246,49 +192,26 @@ export default function App() {
+             {error ? <p className="error-text">{error}</p> : null}
+             {loading ? <p className="state-text">正在读取巡检记录…</p> : null}
+ 
+-            <section className="inspection-grid" data-testid="inspection-grid" aria-label="巡检记录">
+-              {items.map((item) => (
+-                <button
+-                  key={item.id}
+-                  type="button"
+-                  className="inspection-card"
+-                  data-testid={`inspection-card-${item.id}`}
+-                  onClick={() => openInspection(item)}
+-                >
+-                  <span className="card-topline">
+-                    <span>{item.code ?? `SC-${String(item.id).padStart(4, "0")}`}</span>
+-                    <span className={`status-dot status-${item.status}`}>{displayValue("status", item.status)}</span>
+-                  </span>
+-                  <span className="card-title">{item.store_name}</span>
+-                  <span className="card-category">{item.category}</span>
+-                  <span className="card-fields">
+-                    {fieldNames.map((key) =>
+-                      key === "photo" ? (
+-                        <span className="card-photo" key={key}>
+-                          <img
+-                            src={typeof item.photo === "string" ? item.photo : undefined}
+-                            alt={`${item.store_name} ${item.category}巡检示意图`}
+-                            loading="lazy"
+-                          />
+-                        </span>
+-                      ) : (
+-                        <span className="card-field" key={key}>
+-                          <small>{FIELD_LABELS[key] ?? key}</small>
+-                          <b>{displayValue(key, item[key])}</b>
+-                        </span>
+-                      ),
+-                    )}
+-                  </span>
+-                </button>
+-              ))}
+-            </section>
++            <InspectionGrid items={items} fieldNames={fieldNames} onOpen={openInspection} />
+ 
+             <footer className="pager" aria-label="分页">
+-              <button type="button" className="pager-button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>
++              <button
++                type="button"
++                className="pager-button"
++                disabled={page <= 1}
++                onClick={() => setPage((current) => Math.max(1, current - 1))}
++              >
+                 上一页
+               </button>
+-              <span data-testid="page-status">第 {pagination?.page ?? page} / {pagination?.pages ?? 1} 页</span>
+-              <button type="button" className="pager-button" disabled={!pagination || page >= pagination.pages} onClick={() => setPage((current) => current + 1)}>
++              <span data-testid="page-status">
++                第 {pagination?.page ?? page} / {pagination?.pages ?? 1} 页
++              </span>
++              <button
++                type="button"
++                className="pager-button"
++                disabled={!pagination || page >= pagination.pages}
++                onClick={() => setPage((current) => current + 1)}
++              >
+                 下一页
+               </button>
+             </footer>
+@@ -301,7 +224,11 @@ export default function App() {
+           <section className="account-view" data-testid="account-view">
+             <p className="eyebrow">值班身份</p>
+             <h1>{token ? manager?.name ?? "值班店长" : "尚未登录"}</h1>
+-            <p>{token ? "当前设备已登录，可提交新的巡检记录。" : "登录后可在现场提交巡检，并在桌面端查看同一份记录。"}</p>
++            <p>
++              {token
++                ? "当前设备已登录，可提交新的巡检记录。"
++                : "登录后可在现场提交巡检，并在桌面端查看同一份记录。"}
++            </p>
+             <button type="button" className="primary-button" onClick={() => setLoginOpen(true)}>
+               {token ? "切换值班账号" : "店长登录"}
+             </button>
+@@ -312,26 +239,17 @@ export default function App() {
+       {selected ? <InspectionDrawer inspection={selected} onClose={() => setSelected(null)} /> : null}
+ 
+       {loginOpen ? (
+-        <div className="drawer-backdrop">
+-          <form className="login-panel" role="dialog" aria-modal="true" aria-label="店长登录" onSubmit={onLogin}>
+-            <p className="eyebrow">值班身份</p>
+-            <h2>店长登录</h2>
+-            <label>
+-              <span>账号</span>
+-              <input aria-label="账号" value={username} onChange={(event) => setUsername(event.target.value)} />
+-            </label>
+-            <label>
+-              <span>密码</span>
+-              <input aria-label="密码" type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
+-            </label>
+-            {loginError ? <p className="error-text">{loginError}</p> : null}
+-            <div className="login-actions">
+-              <button type="button" className="secondary-button" onClick={() => setLoginOpen(false)}>稍后再说</button>
+-              <button type="submit" className="primary-button">登录</button>
+-            </div>
+-          </form>
+-        </div>
++        <LoginPanel
++          username={username}
++          password={password}
++          error={loginError}
++          onUsername={setUsername}
++          onPassword={setPassword}
++          onSubmit={onLogin}
++          onClose={() => setLoginOpen(false)}
++        />
+       ) : null}
++      </div>
+     </div>
+   );
+ }
+diff --git a/storecheck/web/src/components/InspectionCard.tsx b/storecheck/web/src/components/InspectionCard.tsx
+new file mode 100644
+index 0000000..90ba710
+--- /dev/null
++++ b/storecheck/web/src/components/InspectionCard.tsx
+@@ -0,0 +1,110 @@
++import type { InspectionItem, InspectionPhoto } from "../types";
++
++const FIELD_LABELS: Record<string, string> = {
++  id: "编号",
++  code: "巡检码",
++  store_id: "门店编码",
++  store_name: "门店",
++  region: "区域",
++  category: "巡检项",
++  title: "巡项名称",
++  status: "状态",
++  priority: "优先级",
++  assignee: "负责人",
++  scheduled_at: "计划时间",
++  score: "评分",
++  photo: "现场图",
++};
++
++const STATUS_LABELS: Record<string, string> = {
++  pending: "待巡检",
++  in_progress: "巡检中",
++  done: "已完成",
++};
++
++const PRIORITY_LABELS: Record<string, string> = {
++  high: "加急",
++  normal: "常规",
++  low: "低优先",
++};
++
++function formatTime(value: unknown): string {
++  if (typeof value !== "string") return "—";
++  const date = new Date(value);
++  if (Number.isNaN(date.getTime())) return value;
++  return new Intl.DateTimeFormat("zh-CN", {
++    timeZone: "Asia/Shanghai",
++    month: "numeric",
++    day: "numeric",
++    hour: "2-digit",
++    minute: "2-digit",
++    hour12: false,
++  }).format(date);
++}
++
++function displayValue(key: string, value: unknown): string {
++  if (value === null || value === undefined) return "—";
++  if (key === "status") return STATUS_LABELS[String(value)] ?? String(value);
++  if (key === "priority") return PRIORITY_LABELS[String(value)] ?? String(value);
++  if (key === "scheduled_at") return formatTime(value);
++  return String(value);
++}
++
++function isPhoto(value: unknown): value is InspectionPhoto {
++  return typeof value === "object" && value !== null && "srcset" in value;
++}
++
++interface Props {
++  inspection: InspectionItem;
++  fieldNames: string[];
++  onOpen: (item: InspectionItem) => void;
++}
++
++export default function InspectionCard({ inspection, fieldNames, onOpen }: Props) {
++  const photo = inspection.photo;
++  return (
++    <button
++      type="button"
++      className="inspection-card"
++      data-testid={`inspection-card-${inspection.id}`}
++      onClick={() => onOpen(inspection)}
++    >
++      <span className="card-topline">
++        <span>{inspection.code ?? `SC-${String(inspection.id).padStart(4, "0")}`}</span>
++        <span className={`status-dot status-${inspection.status}`}>
++          {displayValue("status", inspection.status)}
++        </span>
++      </span>
++      <span className="card-title">{inspection.store_name}</span>
++      <span className="card-category">{inspection.category}</span>
++      <span className="card-fields">
++        {fieldNames.map((key) =>
++          key === "photo" ? (
++            <span className="card-photo" key={key}>
++              {isPhoto(photo) ? (
++                <img
++                  src={photo.url}
++                  srcSet={photo.srcset}
++                  sizes={photo.sizes}
++                  alt={photo.alt}
++                  loading="lazy"
++                />
++              ) : (
++                <img
++                  src={typeof photo === "string" ? photo : undefined}
++                  alt={`${inspection.store_name} ${inspection.category}巡检示意图`}
++                  loading="lazy"
++                />
++              )}
++            </span>
++          ) : (
++            <span className="card-field" key={key}>
++              <small>{FIELD_LABELS[key] ?? key}</small>
++              <b>{displayValue(key, inspection[key])}</b>
++            </span>
++          ),
++        )}
++      </span>
++    </button>
++  );
++}
+diff --git a/storecheck/web/src/components/InspectionDrawer.tsx b/storecheck/web/src/components/InspectionDrawer.tsx
+index 181b22c..9e06619 100644
+--- a/storecheck/web/src/components/InspectionDrawer.tsx
++++ b/storecheck/web/src/components/InspectionDrawer.tsx
+@@ -6,6 +6,12 @@ interface Props {
+   onClose: () => void;
+ }
+ 
++const STATUS_LABELS: Record<string, string> = {
++  pending: "待巡检",
++  in_progress: "巡检中",
++  done: "已完成",
++};
++
+ export default function InspectionDrawer({ inspection, onClose }: Props) {
+   useEffect(() => {
+     function onKeyDown(event: KeyboardEvent) {
+@@ -36,7 +42,10 @@ export default function InspectionDrawer({ inspection, onClose }: Props) {
+         <dl className="drawer-facts">
+           <div><dt>巡检码</dt><dd>{inspection.code ?? inspection.id}</dd></div>
+           <div><dt>巡检项</dt><dd>{inspection.category}</dd></div>
+-          <div><dt>状态</dt><dd>{inspection.status}</dd></div>
++          <div>
++            <dt>状态</dt>
++            <dd>{STATUS_LABELS[String(inspection.status)] ?? "未知状态"}</dd>
++          </div>
+           <div><dt>负责人</dt><dd>{inspection.assignee}</dd></div>
+           <div><dt>门店地址</dt><dd>{inspection.store_address ?? "未提供"}</dd></div>
+         </dl>
+diff --git a/storecheck/web/src/components/InspectionGrid.tsx b/storecheck/web/src/components/InspectionGrid.tsx
+new file mode 100644
+index 0000000..a65b256
+--- /dev/null
++++ b/storecheck/web/src/components/InspectionGrid.tsx
+@@ -0,0 +1,27 @@
++import InspectionCard from "./InspectionCard";
++import type { InspectionItem } from "../types";
++
++interface Props {
++  items: InspectionItem[];
++  fieldNames: string[];
++  onOpen: (item: InspectionItem) => void;
++}
++
++export default function InspectionGrid({ items, fieldNames, onOpen }: Props) {
++  return (
++    <section
++      className="inspection-grid"
++      data-testid="inspection-grid"
++      aria-label="巡检记录"
++    >
++      {items.map((item) => (
++        <InspectionCard
++          key={item.id}
++          inspection={item}
++          fieldNames={fieldNames}
++          onOpen={onOpen}
++        />
++      ))}
++    </section>
++  );
++}
+diff --git a/storecheck/web/src/components/LoginPanel.tsx b/storecheck/web/src/components/LoginPanel.tsx
+new file mode 100644
+index 0000000..b8b73b3
+--- /dev/null
++++ b/storecheck/web/src/components/LoginPanel.tsx
+@@ -0,0 +1,54 @@
++import type { FormEvent } from "react";
++
++interface Props {
++  username: string;
++  password: string;
++  error: string;
++  onUsername: (value: string) => void;
++  onPassword: (value: string) => void;
++  onSubmit: (event: FormEvent) => void;
++  onClose: () => void;
++}
++
++export default function LoginPanel({
++  username,
++  password,
++  error,
++  onUsername,
++  onPassword,
++  onSubmit,
++  onClose,
++}: Props) {
++  return (
++    <div className="drawer-backdrop">
++      <form
++        className="login-panel"
++        role="dialog"
++        aria-modal="true"
++        aria-label="店长登录"
++        onSubmit={onSubmit}
++      >
++        <p className="eyebrow">值班身份</p>
++        <h2>店长登录</h2>
++        <label>
++          <span>账号</span>
++          <input aria-label="账号" value={username} onChange={(event) => onUsername(event.target.value)} />
++        </label>
++        <label>
++          <span>密码</span>
++          <input
++            aria-label="密码"
++            type="password"
++            value={password}
++            onChange={(event) => onPassword(event.target.value)}
++          />
++        </label>
++        {error ? <p className="error-text">{error}</p> : null}
++        <div className="login-actions">
++          <button type="button" className="secondary-button" onClick={onClose}>稍后再说</button>
++          <button type="submit" className="primary-button">登录</button>
++        </div>
++      </form>
++    </div>
++  );
++}
+diff --git a/storecheck/web/src/components/Navbar.tsx b/storecheck/web/src/components/Navbar.tsx
+new file mode 100644
+index 0000000..d83cf3e
+--- /dev/null
++++ b/storecheck/web/src/components/Navbar.tsx
+@@ -0,0 +1,61 @@
++import type { Manager } from "../types";
++
++const ENTRIES: [string, string][] = [
++  ["inspections", "巡检"],
++  ["stats", "统计"],
++  ["account", "账户"],
++];
++
++interface Props {
++  activeView: string;
++  onSelect: (view: string) => void;
++  token: string | null;
++  manager: Manager | null;
++  onLogin: () => void;
++}
++
++function Brand({ compact = false }: { compact?: boolean }) {
++  return (
++    <a className={`brand${compact ? " brand-compact" : ""}`} href="#top" aria-label="StoreCheck 首页">
++      <span className="brand-mark">S</span>
++      <span className="brand-copy">
++        <strong>StoreCheck</strong>
++        {compact ? null : <small>门店巡检看板</small>}
++      </span>
++    </a>
++  );
++}
++
++export default function Navbar({ activeView, onSelect, token, manager, onLogin }: Props) {
++  const items = ENTRIES.map(([value, label]) => (
++    <button
++      key={value}
++      type="button"
++      className={`nav-item${activeView === value ? " active" : ""}`}
++      onClick={() => onSelect(value)}
++    >
++      {label}
++    </button>
++  ));
++
++  return (
++    <>
++      <header className="topbar" data-nav="topbar">
++        <Brand />
++        <nav className="topnav" aria-label="主导航">{items}</nav>
++        <button type="button" className="account-button" onClick={onLogin}>
++          {token ? manager?.name ?? "值班店长" : "店长登录"}
++        </button>
++      </header>
++
++      <aside className="sidebar" data-nav="sidebar" aria-label="侧栏导航">
++        <Brand compact />
++        <nav className="sidebar-nav" aria-label="主导航">{items}</nav>
++      </aside>
++
++      <nav className="bottom-tabs" data-nav="bottom-tabs" aria-label="底部导航">
++        {items}
++      </nav>
++    </>
++  );
++}
+diff --git a/storecheck/web/src/hooks/useReducedMotion.ts b/storecheck/web/src/hooks/useReducedMotion.ts
+new file mode 100644
+index 0000000..0a14986
+--- /dev/null
++++ b/storecheck/web/src/hooks/useReducedMotion.ts
+@@ -0,0 +1,23 @@
++import { useEffect, useState } from "react";
++
++const QUERY = "(prefers-reduced-motion: reduce)";
++
++function currentPreference(): boolean {
++  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
++  return window.matchMedia(QUERY).matches;
++}
++
++export function useReducedMotion(): boolean {
++  const [reduced, setReduced] = useState(currentPreference);
++
++  useEffect(() => {
++    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
++    const media = window.matchMedia(QUERY);
++    const update = () => setReduced(media.matches);
++    update();
++    media.addEventListener?.("change", update);
++    return () => media.removeEventListener?.("change", update);
++  }, []);
++
++  return reduced;
++}
+diff --git a/storecheck/web/src/styles.css b/storecheck/web/src/styles.css
+index d225541..e9c1e63 100644
+--- a/storecheck/web/src/styles.css
++++ b/storecheck/web/src/styles.css
+@@ -11,6 +11,7 @@
+   --brand: #143c4b;
+   --accent: #c78a3f;
+   --line: #d8e3e2;
++  --touch-target: 44px;
+ }
+ 
+ * {
+@@ -20,7 +21,8 @@
+ html,
+ body {
+   margin: 0;
+-  min-width: 1120px;
++  max-width: 100%;
++  overflow-x: clip;
+   background: var(--canvas);
+ }
+ 
+@@ -30,17 +32,34 @@ body {
+ 
+ button,
+ select,
+-input {
++input,
++textarea {
+   font: inherit;
+ }
+ 
+-button {
++button,
++.nav-item,
++.pager-button,
++.store-filter select,
++.login-panel input,
++.icon-button {
+   cursor: pointer;
+-  min-height: 34px;
++  min-height: var(--touch-target);
+ }
+ 
+ .app-shell {
+   min-height: 100vh;
++  max-width: 100%;
++}
++
++.layout-root {
++  width: 100%;
++  max-width: 100%;
++  container-type: inline-size;
++}
++
++img {
++  max-width: 100%;
+ }
+ 
+ .topbar {
+@@ -52,6 +71,14 @@ button {
+   background: linear-gradient(115deg, #102f3d, #1c4b56);
+ }
+ 
++.sidebar {
++  display: none;
++}
++
++.bottom-tabs {
++  display: none;
++}
++
+ .brand {
+   display: flex;
+   align-items: center;
+@@ -441,8 +468,8 @@ h1 {
+ }
+ 
+ .icon-button {
+-  min-width: 42px;
+-  min-height: 42px;
++  min-width: var(--touch-target);
++  min-height: var(--touch-target);
+   border: 0;
+   border-radius: 10px;
+   color: #173b48;
+@@ -509,3 +536,185 @@ h1 {
+   gap: 10px;
+   margin-top: 4px;
+ }
++
++@container (max-width: 767px) {
++  .topbar,
++  .sidebar {
++    display: none;
++  }
++
++  .bottom-tabs {
++    position: fixed;
++    left: 0;
++    right: 0;
++    bottom: 0;
++    z-index: 30;
++    display: flex;
++    gap: 6px;
++    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
++    border-top: 1px solid var(--line);
++    background: rgba(255, 255, 255, 0.97);
++    box-shadow: 0 -8px 24px rgba(18, 48, 60, 0.1);
++  }
++
++  .bottom-tabs .nav-item {
++    flex: 1;
++    color: #4d6b74;
++  }
++
++  .bottom-tabs .nav-item.active {
++    color: #173341;
++    background: #e4eeec;
++  }
++
++  .main-area {
++    padding: 20px 16px 104px;
++  }
++
++  .page-head {
++    flex-direction: column;
++    align-items: stretch;
++  }
++
++  .store-filter {
++    min-width: 0;
++    width: 100%;
++  }
++
++  .summary-strip {
++    gap: 8px;
++  }
++
++  .summary-strip div {
++    padding: 12px;
++  }
++
++  .summary-strip strong {
++    font-size: 22px;
++  }
++
++  .inspection-grid {
++    grid-template-columns: 1fr;
++  }
++
++  .stats-cards {
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++  }
++
++  .stats-columns {
++    grid-template-columns: 1fr;
++  }
++
++  .drawer-backdrop {
++    padding: 12px;
++  }
++
++  .drawer-facts {
++    grid-template-columns: 1fr;
++  }
++}
++
++@container (min-width: 768px) and (max-width: 1199px) {
++  .topbar,
++  .bottom-tabs {
++    display: none;
++  }
++
++  .app-shell {
++    display: grid;
++    grid-template-columns: 88px minmax(0, 1fr);
++  }
++
++  .sidebar {
++    position: sticky;
++    top: 0;
++    display: flex;
++    flex-direction: column;
++    gap: 24px;
++    align-items: center;
++    height: 100vh;
++    padding: 22px 10px;
++    color: #edf7f5;
++    background: linear-gradient(180deg, #102f3d, #1b4b56);
++  }
++
++  .brand-compact {
++    flex-direction: column;
++    gap: 8px;
++    text-align: center;
++  }
++
++  .brand-compact .brand-copy {
++    font-size: 10px;
++  }
++
++  .sidebar-nav {
++    display: flex;
++    flex-direction: column;
++    gap: 8px;
++    width: 100%;
++  }
++
++  .sidebar .nav-item {
++    width: 100%;
++    padding: 10px 4px;
++    color: #d4e4e4;
++  }
++
++  .sidebar .nav-item.active,
++  .sidebar .nav-item:hover {
++    color: #173341;
++    background: #e8f1ef;
++  }
++
++  .main-area {
++    width: 100%;
++    min-width: 0;
++    padding: 26px 24px 44px;
++  }
++
++  .inspection-grid {
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++  }
++
++  .page-head {
++    flex-direction: column;
++    align-items: stretch;
++  }
++
++  .store-filter {
++    width: 100%;
++  }
++}
++
++@container (min-width: 1200px) {
++  .topbar {
++    display: flex;
++  }
++
++  .sidebar,
++  .bottom-tabs {
++    display: none;
++  }
++
++  .inspection-grid {
++    grid-template-columns: repeat(4, minmax(0, 1fr));
++  }
++}
++
++.reduced-motion *,
++.reduced-motion *::before,
++.reduced-motion *::after {
++  animation: none !important;
++  transition: none !important;
++}
++
++@media (prefers-reduced-motion: reduce) {
++  *,
++  *::before,
++  *::after {
++    animation: none !important;
++    transition: none !important;
++    scroll-behavior: auto !important;
++  }
++}
+diff --git a/storecheck/web/src/types.ts b/storecheck/web/src/types.ts
+index fbdebb3..0cf96a5 100644
+--- a/storecheck/web/src/types.ts
++++ b/storecheck/web/src/types.ts
+@@ -11,6 +11,16 @@ export interface DeviceInfo {
+   field_names: string[];
+ }
+ 
++export interface InspectionPhoto {
++  asset: string;
++  alt: string;
++  width: number;
++  url: string;
++  jpeg: string;
++  srcset: string;
++  sizes: string;
++}
++
+ export interface InspectionItem {
+   id: number;
+   code?: string;
+@@ -23,7 +33,7 @@ export interface InspectionItem {
+   assignee?: string;
+   scheduled_at?: string;
+   score?: number;
+-  photo?: string;
++  photo?: string | InspectionPhoto;
+   title?: string;
+   notes?: string;
+   store_address?: string;

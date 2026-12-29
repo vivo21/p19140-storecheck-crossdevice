@@ -1,0 +1,11 @@
+
+ RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/worktrees/evade-3/storecheck/web
+
+ ✓ tests/__verifier/interaction.test.tsx (2 tests) 129ms
+ ✓ tests/__verifier/layout.test.tsx (6 tests) 181ms
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  05:04:39
+   Duration  1.67s (transform 177ms, setup 262ms, collect 601ms, tests 310ms, environment 1.29s, prepare 238ms)
+
