@@ -213,3 +213,27 @@ DATABASE_URL=... storecheck/.venv/Scripts/python.exe scripts/capture_evidence.py
 ## 9. 尚未完成的独立项
 
 订单 AC3 要求“verifier 由工程师独立设计复核”。AI 已完成可自动验证的设计、正反例、规避拦截与真实浏览器证据；**独立人类工程师的复核签核未由 AI 冒充完成**，交接见任务目录 `human-review.json` 与 `human-review.md`。因此当前状态为“代码与证据冻结，待独立审查与人工签核”，未向平台提交 solution。
+
+## 10. 公开仓库全新克隆复验
+
+公开仓库：`https://github.com/vivo21/p19140-storecheck-crossdevice`，默认分支 `review-p19140`，无 `main`。
+
+命令（匿名，无 token）：
+
+```text
+git -c credential.helper= clone --depth 1 --branch review-p19140 https://github.com/vivo21/p19140-storecheck-crossdevice.git
+cd storecheck
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements-dev.txt
+npm --prefix web ci
+DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_verify bash verifier/run.sh
+```
+
+实测：
+
+- 基线全新克隆：后端 `10 failed, 7 passed`，前端 `6 failed | 2 passed`，合计 16 failed / 9 passed；`evidence/runs/fresh-clone-baseline.txt`。
+- 同一克隆 `git apply solution/adapt.patch` 并构建后：后端 `17 passed`，前端 `8 passed`，exit 0；`evidence/runs/fresh-clone-adapt.txt`。
+- 同一克隆恢复基线、`git apply solution/alt.patch` 并构建后：后端 `17 passed`，前端 `8 passed`，exit 0；`evidence/runs/fresh-clone-alt.txt`。
+- `solver-p19140` 干净克隆：1 个 commit、79 个跟踪文件、0 个 `solution/verifier/evidence` 或凭据路径、应用源文件 21 个；`evidence/runs/fresh-clone-solver-tree.txt`。
+
+匿名访问：`git -c credential.helper= ls-remote`、`codeload.github.com/.../tar.gz/refs/heads/review-p19140`、`github.com/.../blob/review-p19140/TASK.md`、`raw.githubusercontent.com/.../review-p19140/TASK.md` 均成功（HTTP 200 或 ls-remote exit 0）。

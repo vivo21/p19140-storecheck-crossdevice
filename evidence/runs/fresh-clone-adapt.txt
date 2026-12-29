@@ -1,0 +1,35 @@
+bash.exe : INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+所在位置 行:12 字符: 8
++ $out = & 'C:\Program Files\Git\bin\bash.exe' -lc $cmd 2>&1 | Out-Stri ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO  [alembic....PostgresqlImpl.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+=== backend verifier: 17 cases ===
+.................                                                        [100%]
+============================== warnings summary ===============================
+..\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19140\fresh\review-clone\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+17 passed, 1 warning in 0.51s
+=== frontend verifier: 8 cases ===
+
+ RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/fresh/review-clone/storecheck/web
+
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：主视图保留顶栏导航与三个入口
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：根节点与图片都有宽度约束
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：按钮、导航、输入与关闭控件至少 44px
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  05:10:30
+   Duration  1.71s (transform 151ms, setup 264ms, collect 617ms, tests 380ms, environment 1.28s, prepare 205ms)
+

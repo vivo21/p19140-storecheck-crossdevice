@@ -1,0 +1,6 @@
+head=f02289102e7aa0b9930fd9b8110ccb41d2d83dde
+commit_count=1
+tracked_files=79
+forbidden_count=0
+source_count=21
+top_level=.gitattributes,.gitignore,alembic.ini,migrations,scripts,storecheck,TASK.md
