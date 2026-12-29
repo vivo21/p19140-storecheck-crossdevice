@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 
 from . import auth, config
 from .db import make_engine, make_session_factory
-from .device import DeviceProfile, DeviceProfileMiddleware, VARY_HEADER
-from .deps import get_current_manager, get_session
+from .device import DeviceProfile, VARY_HEADER
+from .deps import get_current_manager, get_device_profile, get_session
 from .schemas import InspectionCreate, LoginRequest
 from .seed import seed_if_empty
 from .serializers import serialize_detail, serialize_page
@@ -35,7 +35,6 @@ def create_app(
         seed_if_empty(session)
 
     app = FastAPI(title="StoreCheck 门店巡检看板", version="1.0.0")
-    app.add_middleware(DeviceProfileMiddleware)
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.media_dir = Path(media_dir) if media_dir is not None else config.media_dir()
@@ -57,18 +56,17 @@ def create_app(
 
     @app.get("/api/inspections")
     def inspections(
-        request: Request,
         page: int = Query(default=1, ge=1),
         page_size: int = Query(default=20, ge=1, le=50),
         store_id: str | None = Query(default=None, max_length=8),
         category_id: str | None = Query(default=None, max_length=8),
         status: str | None = Query(default=None, pattern="^(pending|in_progress|done)$"),
+        profile: DeviceProfile = Depends(get_device_profile),
         session: Session = Depends(get_session),
     ) -> JSONResponse:
         rows, total, pages = inspection_service.list_inspections(
             session, page, page_size, store_id, category_id, status
         )
-        profile: DeviceProfile = request.state.device
         payload = serialize_page(
             rows,
             page,
@@ -87,13 +85,12 @@ def create_app(
     @app.get("/api/inspections/{inspection_id}")
     def inspection_detail(
         inspection_id: int,
-        request: Request,
+        profile: DeviceProfile = Depends(get_device_profile),
         session: Session = Depends(get_session),
     ) -> JSONResponse:
         inspection = inspection_service.get_inspection(session, inspection_id)
         if inspection is None:
             raise HTTPException(status_code=404, detail="巡检记录不存在")
-        profile: DeviceProfile = request.state.device
         return JSONResponse(
             serialize_detail(inspection, profile), headers={"Vary": VARY_HEADER}
         )

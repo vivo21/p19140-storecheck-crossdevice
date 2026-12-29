@@ -6,6 +6,7 @@ from fastapi import Header, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from .auth import manager_for
+from .device import DeviceProfile, detect_device
 
 
 def get_session(request: Request) -> Iterator[Session]:
@@ -24,3 +25,7 @@ def get_current_manager(authorization: str | None = Header(default=None)):
         raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
     return manager
 
+
+def get_device_profile(request: Request) -> DeviceProfile:
+    """Alternative to middleware: resolve the device through FastAPI DI."""
+    return detect_device(request.headers)

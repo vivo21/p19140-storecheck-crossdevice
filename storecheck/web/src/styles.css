@@ -52,6 +52,12 @@ button,
   max-width: 100%;
 }
 
+.layout-root {
+  width: 100%;
+  max-width: 100%;
+  container-type: inline-size;
+}
+
 img {
   max-width: 100%;
 }
@@ -531,7 +537,7 @@ h1 {
   margin-top: 4px;
 }
 
-@media (max-width: 767px) {
+@container (max-width: 767px) {
   .topbar,
   .sidebar {
     display: none;
@@ -608,7 +614,7 @@ h1 {
   }
 }
 
-@media (min-width: 768px) and (max-width: 1199px) {
+@container (min-width: 768px) and (max-width: 1199px) {
   .topbar,
   .bottom-tabs {
     display: none;
@@ -681,7 +687,7 @@ h1 {
   }
 }
 
-@media (min-width: 1200px) {
+@container (min-width: 1200px) {
   .topbar {
     display: flex;
   }

@@ -143,10 +143,11 @@ export default function App() {
   }
 
   return (
-    <div
-      className={`app-shell layout-root${reducedMotion ? " reduced-motion" : ""}`}
-      data-testid="app-shell"
-    >
+    <div className="layout-root">
+      <div
+        className={`app-shell${reducedMotion ? " reduced-motion" : ""}`}
+        data-testid="app-shell"
+      >
       <Navbar
         activeView={activeView}
         onSelect={setActiveView}
@@ -248,6 +249,7 @@ export default function App() {
           onClose={() => setLoginOpen(false)}
         />
       ) : null}
+      </div>
     </div>
   );
 }
