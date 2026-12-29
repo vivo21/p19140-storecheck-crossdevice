@@ -51,7 +51,7 @@ POSIX 环境把 `.venv/Scripts/python` 换成 `.venv/bin/python`。启动后访�
 npm --prefix web test
 ```
 
-自带冒烟测试只覆盖基础可运行性。完整验收费率见仓库根目录 `verifier/`。
+自带冒烟测试只覆盖基础可运行性。完整验收器见仓库根目录 `verifier/`。
 
 ## 演示登录
 

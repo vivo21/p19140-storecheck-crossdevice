@@ -51,7 +51,7 @@ DATABASE_URL=<测试库连接串> bash verifier/run.sh
 - `solution-ref`：参考实现，基于基线并合入 `solution/adapt.patch` 的内容。
 - `alt-ref`：第二正确实现，使用 FastAPI 依赖做设备检测、容器查询做三档布局。
 - `evade-1` / `evade-2` / `evade-3`：只隐藏字段、只认 UA、固定 1080 图片。
-- `solver-p19140`：仅 `TASK.md` 与初始 `workspace`（`storecheck/`），不含答案、补丁与证据，供做题者干净起跑。
+- `solver-p19140`：仅含 `TASK.md`、初始 `storecheck/`、`migrations/`、`alembic.ini` 与 `scripts/seed.mjs`；不含参考解、补丁、verifier 与证据，供做题者干净起跑。
 
 ## 冻结状态
 
