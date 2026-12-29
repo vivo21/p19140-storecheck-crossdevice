@@ -1,0 +1,33 @@
+
+ RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/worktrees/r3-touch-3rem/storecheck/web
+
+ ✓ tests/__verifier/interaction.test.tsx (2 tests) 271ms
+ ❯ tests/__verifier/layout.test.tsx (6 tests | 1 failed) 497ms
+   × 三档布局契约 > 触控目标：按实际声明解析后最小宽高不低于 44px（44/48 等均可） 46ms
+     → expected 0 to be greater than or equal to 44
+
+node.exe : ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+所在位置 行:15 字符: 10
++   $out = & "$nodeDir\node.exe" "node_modules\vitest\vitest.mjs" run t ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：按实际声明解析后最小宽高不低于 44px（44/48 等均可）
+AssertionError: expected 0 to be greater than or equal to 44
+ ❯ tests/__verifier/layout.test.tsx:333:69
+    331|     const { container } = await renderReady();
+    332|     for (const button of screen.getAllByRole("button")) {
+    333|       expect(resolvedMinimumSize(button, ["min-height", "height"])).to…
+       |                                                                     ^
+    334|     }
+    335|     const storeSelect = screen.getByLabelText("按门店筛选");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 7 passed (8)
+   Start at  06:06:44
+   Duration  1.96s (transform 136ms, setup 256ms, collect 546ms, tests 768ms, environment 1.33s, prepare 223ms)
+

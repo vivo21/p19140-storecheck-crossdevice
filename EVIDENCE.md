@@ -1,6 +1,6 @@
 # StoreCheck 交付证据
 
-所有命令均在本仓库根目录或文中标明的目录执行；日志在 `evidence/runs/`。命令中的数据库口令一律用 `<password>` 代替，仓库不保存该值。
+所有命令均在本仓库根目录或文中标明的目录执行；当前 verifier 的日志在 `evidence/compliance/`，环境、种子与早期快照在 `evidence/runs/`。命令中的数据库口令一律用 `<password>` 代替，仓库不保存该值。
 
 ## 1. 环境与版本
 
@@ -40,7 +40,7 @@ jsdom=25.0.1
 | migrations/001_storecheck.sql | `migrations/001_storecheck.sql` | Alembic revision `0001_storecheck` 执行该文件；`migrations/versions/0001_storecheck.py:24-28` |
 | solution/adapt.patch | `solution/adapt.patch` | `git apply --check` 0；干净 worktree 应用后 25/25 |
 | scripts/seed.mjs | `scripts/seed.mjs` | `node scripts/seed.mjs` 输出 `seed=20261224 ... inspections=600`；`evidence/runs/seed.txt` |
-| verifier 5 文件 25 例 | `verifier/test_device.py`、`test_media.py`、`test_regression.py`、`web/layout.test.tsx`、`web/interaction.test.tsx` | 25 例：7+5+5+6+2；见 §5 |
+| verifier 5 个测试模块 25 例 | `verifier/test_device.py`、`test_media.py`、`test_regression.py`、`web/layout.test.tsx`、`web/interaction.test.tsx`；真实浏览器探针 `verifier/browser_probe.py` | 25 例：7+5+5+6+2；见 §5 |
 | run.sh | `run.sh`、`verifier/run.sh` | Git Bash 实跑 exit 1（基线）、exit 0（参考/替代） |
 | SOURCES.md | `SOURCES.md` | 版本、许可证、全合成数据与图片声明 |
 | EVIDENCE.md | 本文件 | 命令、期望、输出、行号与实测数字 |
@@ -56,7 +56,7 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 
 期望（竞标原文）：设备 7 例中 5 失败；图片 5 例全失败；布局交互 8 例中 6 失败；回归 5 例全过。
 
-实际输出（`evidence/runs/baseline-full.txt:9-190`、`:191-585`）：
+实际输出（`evidence/compliance/baseline.txt`；早期快照见 `evidence/runs/baseline-full.txt`）：
 
 ```text
 === backend verifier: 17 cases ===
@@ -72,7 +72,7 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 
 - 设备：`verifier/test_device.py:36`、`:45`、`:62`、`:73`、`:89`。
 - 图片：`verifier/test_media.py:19`、`:29`、`:58`、`:69`、`:84`。
-- 布局交互：`verifier/web/layout.test.tsx:267`、`:279`、`:304`、`:319`、`:330`，`interaction.test.tsx:95`。
+- 布局交互：`verifier/web/layout.test.tsx:273`、`:284`、`:303`、`:313`、`:328`，`interaction.test.tsx:95`。
 - 回归通过：`verifier/test_regression.py:21`、`:37`、`:49`、`:63`、`:78`。
 
 ## 4. 参考解与替代解
@@ -85,7 +85,7 @@ git -C <verify-adapt> apply solution/adapt.patch
 DATABASE_URL=... bash verifier/run.sh
 ```
 
-参考解实际输出（`evidence/runs/reference-full.txt`）：
+参考解实际输出（`evidence/compliance/reference.txt`）：
 
 ```text
 17 passed, 1 warning in 0.43s
@@ -93,7 +93,7 @@ DATABASE_URL=... bash verifier/run.sh
       Tests  8 passed (8)
 ```
 
-替代解 `solution/alt.patch` 用 `app/deps.py` 的 `get_device_profile` 依赖替代中间件，用 `.layout-root` 的 `@container` 替代 `@media`；实际输出（`evidence/runs/alt-full.txt`）：
+替代解 `solution/alt.patch` 用 `app/deps.py` 的 `get_device_profile` 依赖替代中间件，用 `.layout-root` 的 `@container` 替代 `@media`；实际输出（`evidence/compliance/alt.txt`）：
 
 ```text
 17 passed, 1 warning in 0.40s
@@ -149,12 +149,12 @@ DATABASE_URL=... bash verifier/run.sh
 
 | 文件:行 | 测试名 |
 |---|---|
-| `layout.test.tsx:267` | 375px 底部 tab、隐藏顶栏（按 `data-nav` 元素与解析后的 CSS 判断） |
-| `layout.test.tsx:279` | 768–1199px 侧栏、隐藏顶栏（按 `data-nav` 元素与解析后的 CSS 判断） |
-| `layout.test.tsx:293` | 桌面顶栏与三个 `.nav-item` 入口 |
-| `layout.test.tsx:304` | 从卡片祖先定位栅格，按 1/2/4 列判断 |
-| `layout.test.tsx:319` | `overflow-x: clip`、`max-width:100%`、根节点与 `img` 约束 |
-| `layout.test.tsx:330` | 按钮/输入解析后的最小高度与关闭控件最小宽高均 ≥44px（44/48 均可） |
+| `layout.test.tsx:273` | 375px 按 375px 完整 cascade 计算：底部 tab flex，顶栏/侧栏隐藏 |
+| `layout.test.tsx:284` | 768px 完整 cascade：侧栏 flex，顶栏/底部 tab 隐藏 |
+| `layout.test.tsx:295` | 1440px 完整 cascade：顶栏 flex 且三个 `.nav-item` |
+| `layout.test.tsx:303` | 从巡检卡片祖先定位栅格，按 375/768/1440 的完整 cascade 判断 1/2/4 列 |
+| `layout.test.tsx:313` | 真实 Edge 三档 `scrollWidth`、`bodyScrollWidth` 均 ≤视口 |
+| `layout.test.tsx:328` | 真实 Edge 三档及登录/抽屉状态可视交互控件 bounding box 宽高均 ≥44px |
 | `interaction.test.tsx:81` | 点击卡片打开 `role=dialog` 抽屉，Escape 关闭 |
 | `interaction.test.tsx:95` | `.reduced-motion` 根节点标记与 CSS 规则 |
 
@@ -178,7 +178,7 @@ DATABASE_URL=... bash verifier/run.sh
 | `ua-only.patch` | 只看 UA，忽略 Client Hints | 1 failed / 16 passed | 8 passed | 24/25 | Client Hint 优先失败（`test_device.py:62`） |
 | `fixed-image.patch` | 所有宽度固定返回 1080 文件 | 2 failed / 15 passed | 8 passed | 23/25 | 三宽解码与缺失回退失败（`test_media.py:19,84`） |
 
-原始输出：`evidence/runs/evade-1-backend.txt`、`evade-1-web.txt`、`evade-2-backend.txt`、`evade-2-web.txt`、`evade-3-backend.txt`、`evade-3-web.txt`。三份规避补丁与参考补丁都经 `git apply --check` 验证可在基线上应用。
+原始输出（当前 verifier）：`evidence/compliance/evade-1.txt`、`evade-2.txt`、`evade-3.txt`；早期分文件快照在 `evidence/runs/evade-*-backend.txt` 与 `evade-*-web.txt`。三份规避补丁与参考补丁都经 `git apply --check` 验证可在基线上应用。
 
 ## 7. 真实浏览器与截图
 
@@ -208,7 +208,7 @@ DATABASE_URL=... storecheck/.venv/Scripts/python.exe scripts/capture_evidence.py
 - `migrations/001_storecheck.sql` 的 SHA-256：`48225977a238c79c2c7e591fbeb458a564b1c967feacebe51c7a61cc9aa4d9a3`。
 - 5 张源图 SHA-256 与字节数见 `evidence/media-source-sha256.txt`。
 - 源文件计数命令在 `evidence/source-count.txt` 与 `evidence/source-count-reference.txt`；基线 21，参考/替代 27。
-- `sha256sum -c MANIFEST.sha256` 与 `sha256sum -c verifier/MANIFEST.sha256` 的实跑结果：见 `evidence/runs/manifest-check.txt`（第 2 轮修复后为 548 项与 7 项，均 0 失败）。
+- `sha256sum -c MANIFEST.sha256` 与 `sha256sum -c verifier/MANIFEST.sha256` 的实跑结果：见 `evidence/runs/manifest-check.txt`（第 3 轮修复后为 579 项与 8 项，均 0 失败）。
 
 ## 9. 尚未完成的独立项
 
@@ -276,7 +276,7 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 
 空缓存反例与正向结果独立复核：`pip install --no-index -r requirements-dev.txt` 在空缓存失败（第 1 轮原始输出）；现在 `offline/bootstrap.sh` 指定 `--no-index --find-links offline/wheels`；`npm ci --offline` 指定仓库内缓存。外部包源不可达时仍完成全部安装与测试。
 
-## 12. 第 1 轮缺陷修复：触控目标误杀与私有选择器
+## 12. 第 1 轮缺陷修复：触控目标误杀与私有选择器（第 2 轮快照，静态解析已被 §13 的真实 Edge 取代）
 
 审查缺陷：`TASK.md` 只要求控件至少 44px，旧 verifier 硬编码 `--touch-target: 44px`；同时依赖未公开的 `.app-shell`、`.inspection-grid`、`inspection-card-600`、`inspection-drawer` 等私有钩子，导致 48px 合规实现与内部重命名实现被误杀。
 
@@ -295,3 +295,33 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 合规变体完整 25 例：后端 `17 passed`、前端 `8 passed`（`evidence/offline/touch48-verifier.txt`，`touch48-renamed`）。真实 Edge（375×812、768×1024、1440×900）读数：6/9/12 字段、1/2/4 列、`scrollWidth` 等于视口、可视控件最小高度 48px、手机首图 320.webp、登录层最小边 48px、抽屉 Escape 关闭，`all_ok=true`；`evidence/offline/touch48-browser.json`。
 
 基线仍为 16F/9P，参考解与替代解仍各 25/25，三类规避仍分别 21/25、24/25、23/25（`evidence/offline/` 全套日志）；没有因放宽断言而放过不完整实现。
+
+§11–§12 的 `evidence/offline/` 是第 2 轮提交 `dcbf46b` 当时 verifier 的快照；第 3 轮把触控/溢出改为真实 Edge、导航/栅格改为完整 cascade 后，已在 §13 与 `evidence/compliance/` 重新复跑全部矩阵，结论一致。
+
+## 13. 第 2 轮缺陷修复：静态 CSS 断言改为真实渲染/按视口 cascade（当前 verifier）
+
+第 2 轮审查提交为 `dcbf46b`，指出两项 high 误杀：触控断言只解析基础规则的 `px`，误杀 `3rem`/padding/inline/`min-height` 重置；桌面导航要求基础 `.topbar` 必须 `display:flex`，误杀 mobile-first。
+
+修复：
+
+- `verifier/browser_probe.py`：用真实 Microsoft Edge 在 1440×900、768×1024、375×812 三档打开当前 workspace 的构建产物，统计每个可视交互控件的 bounding box 宽高、`under44`、`scrollWidth`/`bodyScrollWidth`。`verifier/run.sh` 在每次前端测试前重新构建当前源码，并导出 `STORECHECK_PYTHON` 供 Vitest 调用。
+- `verifier/web/layout.test.tsx` 的“无横向溢出”和“触控目标”两例改为消费真实 Edge 读数；不再只读 base CSS 的 `min-height`/`height` 或限定 px 单位。仍保留 8 个 Vitest 前端用例、25 例总数。
+- 导航三态与 1/2/4 列改为 `valueAtWidth()`：在 375/768/1440 分别合并基础规则和匹配的 `@media`/`@container` 规则后判断，不再要求基础 `.topbar` 必须显示，也不把参考实现的默认显示写法当契约。
+- 合规补丁：`solution/compliance/` 新增 `touch-3rem.patch`、`touch-padding-only.patch`、`touch-inline-style.patch`、`touch-min-height-zero.patch`、`mobile-first.patch`；保留已有 `touch48-renamed.patch`。
+
+修复前/后实际结果（旧 verifier 指 `dcbf46b` 的 `layout.test.tsx`；新 verifier 为当前分支）：
+
+| 合规变体 | 旧 verifier（仅前端） | 新 verifier 25 例 | 真实 Edge 最小触控 / under44 |
+|---|---|---|---|
+| `--touch-target:3rem` | `1 failed | 7 passed (8)` | 17+8 passed，exit 0 | 桌面 62×44（品牌链），手机 80×48；under44=0；按钮计算高度 48 |
+| padding-only | `1 failed | 7 passed (8)` | 17+8 passed，exit 0 | 桌面 56×44，手机 72×48；under44=0 |
+| inline-style 48px（CSS 变量 20px） | `1 failed | 7 passed (8)` | 17+8 passed，exit 0 | 桌面 62×44，手机 80×48；under44=0 |
+| `.inspection-card{min-height:0}` | `1 failed | 7 passed (8)` | 17+8 passed，exit 0 | 桌面 62×44，手机 80×44；under44=0 |
+| mobile-first `.topbar` 默认隐藏、1200px 显示 | `1 failed | 7 passed (8)` | 17+8 passed，exit 0 | 桌面 62×44，手机 80×44；under44=0 |
+| 48px + 重命名内部 DOM 钩子 | 旧静态断言通过 | 17+8 passed，exit 0 | 桌面 62×44，手机 80×48；under44=0 |
+
+日志在 `evidence/compliance/`：每个变体有 `*-old.txt`、`*-current.txt`、`*-browser.json`；`baseline.txt`、`reference.txt`、`alt.txt`、`evade-1/2/3.txt` 为当前新 verifier 结果。新 verifier 下基线仍 16F/9P，参考/替代各 25/25，规避仍 21/25、24/25、23/25；因此放宽写法未放过真实不足 44px 的实现。
+
+8 个前端用例的分布：手机/平板/桌面导航、栅格为 jsdom + 按视口 cascade；无横向溢出、触控目标为真实 Edge；抽屉 Escape、减少动效为 jsdom。仍为 5 个测试模块、25 个用例。
+
+触控探针在 375px 还实际打开「店长登录」与巡检详情抽屉，再测其中控件；参考解、替代解和全部 6 个合规变体的 `profiles.*.under44`、`states.login.under44`、`states.drawer.under44` 均为空（见 `evidence/compliance/*-browser.json`）。基线在该探针下仍因 375/768 横向溢出与小于 44px 的控件失败，说明真实浏览器断言没有放过不完整实现。

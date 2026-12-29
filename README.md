@@ -13,6 +13,7 @@ ClawHunt 问题 19140（中标 bid 120768）的完整交付。题目取自“门
 | `solution/adapt.patch` | 参考解补丁（应用后 27 源文件） |
 | `solution/alt.patch` | 第二正确实现补丁（DI 设备依赖 + 容器查询布局） |
 | `solution/evasions/` | 三类规避实现补丁 |
+| `solution/compliance/` | 48px 重命名、3rem、padding-only、inline-style、min-height:0、mobile-first 合规回归补丁 |
 | `scripts/seed.mjs` | 固定 `SEED=20261224` 的确定性生成器，生成 3 区域、18 门店、5 类、600 条记录 |
 | `verifier/` | 5 个测试模块、25 个用例：设备 7 + 图片 5 + 布局交互 8 + 回归 5 |
 | `offline/` | 自包含离线依赖：32 个 Python wheel、npm 离线缓存与 `bootstrap.sh` |
@@ -24,7 +25,7 @@ ClawHunt 问题 19140（中标 bid 120768）的完整交付。题目取自“门
 
 ## 快速验证
 
-环境要求：PostgreSQL 17.6 在 `5433` 可连接；Python 3.13.14；Node.js 22.23.4。仓库不保存数据库口令，`DATABASE_URL` 由使用方显式设置。
+环境要求：PostgreSQL 17.6 在 `5433` 可连接；Python 3.13.14；Node.js 22.23.4；真实浏览器探针使用宿主机已安装的 Microsoft Edge，不下载浏览器二进制。仓库不保存数据库口令，`DATABASE_URL` 由使用方显式设置。
 
 从仓库根目录离线安装依赖、构建前端，然后执行迁移和启动（不访问 PyPI/npm registry）：
 
@@ -41,7 +42,7 @@ cd storecheck
 DATABASE_URL=<测试库连接串> bash verifier/run.sh
 ```
 
-`verifier/run.sh` 先跑 17 个后端用例，再跑 8 个 jsdom 用例；总数为 25。当前参考补丁、替代补丁均为 25 passed，基线为 16 failed / 9 passed。
+`verifier/run.sh` 先跑 17 个后端用例，再跑 8 个 Vitest 前端用例；总数为 25。其中导航、栅格、抽屉与减少动效在 jsdom 中检查，触控目标与横向溢出由 Vitest 调真实 Edge 测量实际渲染。当前参考补丁、替代补丁均为 25 passed，基线为 16 failed / 9 passed。
 
 ## 分支
 
@@ -52,6 +53,8 @@ DATABASE_URL=<测试库连接串> bash verifier/run.sh
 - `touch48-renamed`：48px 触控目标 + 重命名内部 DOM 钩子的合规变体；用于证明 verifier 不误杀不同正确实现。
 - `solver-p19140`：仅含 `TASK.md`、初始 `storecheck/`、`migrations/`、`alembic.ini`、`scripts/seed.mjs` 与离线依赖 `offline/`；不含参考解、补丁、verifier 与证据，供做题者干净起跑。
 
+`solution-ref`、`alt-ref`、`evade-*` 与 `touch48-renamed` 分支保留对应代码快照；最新离线依赖、修订后的 verifier 与证据以默认分支 `review-p19140` 为准，所有补丁均可应用到该分支基线。
+
 ## 冻结状态
 
-第 1 轮独立审查发现的两项高优先缺陷（离线依赖缺失、触控 verifier 误杀）已修复并重新冻结，待第 2 轮独立 AI 审查；订单 AC3 要求 verifier 由独立工程师设计复核，该人工签核仍在工作台人工复核交接中，未由 AI 冒充完成。未向平台提交 solution。
+第 1、2 轮独立审查发现的高优先缺陷（离线依赖缺失、静态 CSS 触控断言、mobile-first 顶栏误杀）已修复并重新冻结，待第 3 轮独立 AI 审查；新增 3rem、padding-only、inline-style、min-height:0 与 mobile-first 合规回归补丁。订单 AC3 要求 verifier 由独立工程师设计复核，该人工签核仍在工作台人工复核交接中，未由 AI 冒充完成。未向平台提交 solution。

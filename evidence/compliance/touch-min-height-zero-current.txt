@@ -1,0 +1,49 @@
+bash.exe : INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+所在位置 行:12 字符: 10
++   $out = & 'C:\Program Files\Git\bin\bash.exe' -lc $bashCmd 2>&1 | Ou ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO  [alembic....PostgresqlImpl.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+=== backend verifier: 17 cases ===
+.................                                                        [100%]
+============================== warnings summary ===============================
+..\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19140\worktrees\r3-touch-min0\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+17 passed, 1 warning in 0.66s
+=== frontend verifier: 8 cases ===
+=== build frontend for browser assertions ===
+
+> storecheck-web@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v5.4.14 building for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.46 kB │ gzip:  0.33 kB
+dist/assets/index-Ba0wwPXm.css    8.34 kB │ gzip:  2.49 kB
+dist/assets/index-CTXxIql9.js   154.43 kB │ gzip: 50.01 kB
+✓ built in 553ms
+
+ RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/worktrees/r3-touch-min0/storecheck/web
+
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：1440px 顶栏可见并保留三个入口
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：真实 Edge 三档 scrollWidth 不超过视口 13922ms
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：真实 Edge 三档可视控件宽高均不低于 44px
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  06:16:14
+   Duration  15.64s (transform 149ms, setup 258ms, collect 569ms, tests 14.51s, environment 1.23s, prepare 202ms)
+

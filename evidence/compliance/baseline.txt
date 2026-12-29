@@ -1,0 +1,309 @@
+bash.exe : INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+所在位置 行:6 字符: 8
++ $out = & 'C:\Program Files\Git\bin\bash.exe' -lc $cmd 2>&1 | Out-Stri ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO  [alembic....PostgresqlImpl.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+=== backend verifier: 17 cases ===
+FF.FF.FFFFFF.....                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_mobile_user_agent_returns_lite_six_fields ________________
+
+client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+
+    def test_mobile_user_agent_returns_lite_six_fields(client):
+        _, payload = _page(client, MOBILE_UA)
+>       assert payload["device"]["tier"] == "lite"
+E       AssertionError: assert 'mobile' == 'lite'
+E         
+E         - lite
+E         + mobile
+
+test_device.py:38: AssertionError
+_____________ test_tablet_user_agent_returns_standard_nine_fields _____________
+
+client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+
+    def test_tablet_user_agent_returns_standard_nine_fields(client):
+        _, payload = _page(client, TABLET_UA)
+>       assert payload["device"]["tier"] == "standard"
+E       AssertionError: assert 'mobile' == 'standard'
+E         
+E         - standard
+E         + mobile
+
+test_device.py:47: AssertionError
+_______________ test_client_hint_takes_priority_over_user_agent _______________
+
+client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+
+    def test_client_hint_takes_priority_over_user_agent(client):
+        _, payload = _page(
+            client,
+            DESKTOP_UA,
+            {"Sec-CH-UA-Mobile": "?1", "Sec-CH-UA-Platform": '"Windows"'},
+        )
+>       assert payload["device"]["tier"] == "lite"
+E       AssertionError: assert 'full' == 'lite'
+E         
+E         - lite
+E         + full
+
+test_device.py:68: AssertionError
+__________________ test_save_data_downgrades_desktop_to_lite __________________
+
+client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+
+    def test_save_data_downgrades_desktop_to_lite(client):
+        _, payload = _page(client, DESKTOP_UA, {"Save-Data": "on"})
+>       assert payload["device"]["tier"] == "lite"
+E       AssertionError: assert 'full' == 'lite'
+E         
+E         - lite
+E         + full
+
+test_device.py:75: AssertionError
+_____________ test_response_varies_on_user_agent_and_client_hints _____________
+
+client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+
+    def test_response_varies_on_user_agent_and_client_hints(client):
+        response, _ = _page(client, DESKTOP_UA)
+        vary = {part.strip().lower() for part in response.headers.get("Vary", "").split(",")}
+>       assert {"user-agent", "sec-ch-ua"} <= vary
+E       AssertionError: assert {'sec-ch-ua', 'user-agent'} <= {'user-agent'}
+E         
+E         Extra items in the left set:
+E         'sec-ch-ua'
+
+test_device.py:92: AssertionError
+__________________ test_three_width_variants_are_real_images __________________
+
+client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+
+    def test_three_width_variants_are_real_images(client):
+        for fmt in ("webp", "jpeg"):
+            for width in (320, 640, 1080):
+                response = client.get(f"/api/media/fire/{width}.{fmt}")
+                assert response.status_code == 200, (fmt, width, response.text)
+                decoded = Image.open(BytesIO(response.content))
+>               assert decoded.size == (width, width * 3 // 4)
+E               assert (1440, 1080) == (320, 240)
+E                 
+E                 At index 0 diff: 1440 != 320
+E                 Use -v to get more diff
+
+test_media.py:25: AssertionError
+__________________ test_photo_metadata_has_srcset_and_sizes ___________________
+
+client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+
+    def test_photo_metadata_has_srcset_and_sizes(client):
+        desktop = client.get(
+            "/api/inspections?page=1&page_size=1", headers={"User-Agent": DESKTOP_UA}
+        ).json()["items"][0]
+        desktop_photo = desktop["photo"]
+>       assert isinstance(desktop_photo, dict)
+E       AssertionError: assert False
+E        +  where False = isinstance('/api/media/warehouse/1080.webp', dict)
+
+test_media.py:34: AssertionError
+_______________ test_media_content_type_cache_control_and_etag ________________
+
+client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+
+    def test_media_content_type_cache_control_and_etag(client):
+        response = client.get("/api/media/cold/640.webp")
+        assert response.status_code == 200
+>       assert response.headers["content-type"] == "image/webp"
+E       AssertionError: assert 'image/jpeg' == 'image/webp'
+E         
+E         - image/webp
+E         + image/jpeg
+
+test_media.py:61: AssertionError
+_____________________ test_all_variants_are_at_most_120kb _____________________
+
+client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+
+    def test_all_variants_are_at_most_120kb(client):
+        assets = ("fire", "cold", "shelf", "checkout", "warehouse")
+        for asset in assets:
+            for width in (320, 640, 1080):
+                for fmt in ("webp", "jpeg"):
+                    response = client.get(f"/api/media/{asset}/{width}.{fmt}")
+                    assert response.status_code == 200, (asset, width, fmt)
+>                   assert 0 < len(response.content) <= 120 * 1024, (
+                        asset,
+                        width,
+                        fmt,
+                        len(response.content),
+                    )
+E                   AssertionError: ('fire', 320, 'webp', 213765)
+E                   assert 213765 <= (120 * 1024)
+E                    +  where 213765 = len(b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xdb\x00C\x00\x03\x02\x02\x02\x02\x02\x03\x0...xa0\x01\x89\xc0\xc7n\xb4\x00\xa3\'\x8f\xe24\x00\x01\xb5yc\xc7z@4\x92\x87\xe5\xc6\x07\xb50\x15\x80\'#o\xb6h\x03\xff\xd9')
+E                    +    where b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xdb\x00C\x00\x03\x02\x02\x02\x02\x02\x03\x0...xa0\x01\x89\xc0\xc7n\xb4\x00\xa3\'\x8f\xe24\x00\x01\xb5yc\xc7z@4\x92\x87\xe5\xc6\x07\xb50\x15\x80\'#o\xb6h\x03\xff\xd9' = <Response [200 OK]>.content
+
+test_media.py:76: AssertionError
+____________________ test_missing_width_falls_back_to_640 _____________________
+
+client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+app = <fastapi.applications.FastAPI object at 0x000001F70F7C97F0>
+tmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-1183/test_missing_width_falls_back_0')
+
+    def test_missing_width_falls_back_to_640(client, app, tmp_path):
+        target = tmp_path / "media"
+        shutil.copytree(app.state.media_dir, target)
+        missing = target / "variants" / "cold" / "1080.webp"
+        missing.unlink()
+        original_media_dir = app.state.media_dir
+        app.state.media_dir = target
+        try:
+            response = client.get("/api/media/cold/1080.webp")
+            assert response.status_code == 200, response.text
+>           assert response.headers.get("X-Media-Fallback") == "640"
+E           AssertionError: assert None == '640'
+E            +  where None = get('X-Media-Fallback')
+E            +    where get = Headers({'content-length': '211757', 'content-type': 'image/jpeg'}).get
+E            +      where Headers({'content-length': '211757', 'content-type': 'image/jpeg'}) = <Response [200 OK]>.headers
+
+test_media.py:94: AssertionError
+============================== warnings summary ===============================
+..\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\ClawHunt\deliverables\p19140-storecheck-crossdevice\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED test_device.py::test_mobile_user_agent_returns_lite_six_fields - Asser...
+FAILED test_device.py::test_tablet_user_agent_returns_standard_nine_fields - ...
+FAILED test_device.py::test_client_hint_takes_priority_over_user_agent - Asse...
+FAILED test_device.py::test_save_data_downgrades_desktop_to_lite - AssertionE...
+FAILED test_device.py::test_response_varies_on_user_agent_and_client_hints - ...
+FAILED test_media.py::test_three_width_variants_are_real_images - assert (144...
+FAILED test_media.py::test_photo_metadata_has_srcset_and_sizes - AssertionErr...
+FAILED test_media.py::test_media_content_type_cache_control_and_etag - Assert...
+FAILED test_media.py::test_all_variants_are_at_most_120kb - AssertionError: (...
+FAILED test_media.py::test_missing_width_falls_back_to_640 - AssertionError: ...
+10 failed, 7 passed, 1 warning in 0.36s
+=== frontend verifier: 8 cases ===
+=== build frontend for browser assertions ===
+
+> storecheck-web@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v5.4.14 building for production...
+transforming...
+✓ 33 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.46 kB │ gzip:  0.33 kB
+dist/assets/index-Ct70I347.css    5.99 kB │ gzip:  1.95 kB
+dist/assets/index-DZHlDhKh.js   152.75 kB │ gzip: 49.50 kB
+✓ built in 558ms
+
+ RUN  v2.1.9 D:/ClawHunt/deliverables/p19140-storecheck-crossdevice/storecheck/web
+
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
+   → expected null not to be null
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+   → expected null not to be null
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
+ × tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+   → expected null not to be null
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：1440px 顶栏可见并保留三个入口
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
+   → expected 4 to be 1 // Object.is equality
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：真实 Edge 三档 scrollWidth 不超过视口 4926ms
+   → tablet: expected 1120 to be less than or equal to 768
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：真实 Edge 三档可视控件宽高均不低于 44px
+   → desktop: expected 37 to be greater than or equal to 44
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+AssertionError: expected null not to be null
+ ❯ tests/__verifier/interaction.test.tsx:112:62
+    110|         expect(findCard()).toBeTruthy();
+    111|       });
+    112|       expect(container.querySelector(".reduced-motion")).not.toBeNull(…
+       |                                                              ^
+    113|       expect(cssText).toMatch(
+    114|         /\.reduced-motion[^\{]*\{[^}]*animation\s*:\s*none[^}]*transit…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
+AssertionError: expected null not to be null
+ ❯ tests/__verifier/layout.test.tsx:276:24
+    274|     const { container } = await renderReady();
+    275|     const bottom = container.querySelector('[data-nav="bottom-tabs"]');
+    276|     expect(bottom).not.toBeNull();
+       |                        ^
+    277|     expect(valueAtWidth(bottom as Element, 375, "display")).toBe("flex…
+    278|     const topbar = container.querySelector('[data-nav="topbar"]');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+AssertionError: expected null not to be null
+ ❯ tests/__verifier/layout.test.tsx:287:25
+    285|     const { container } = await renderReady();
+    286|     const sidebar = container.querySelector('[data-nav="sidebar"]');
+    287|     expect(sidebar).not.toBeNull();
+       |                         ^
+    288|     expect(valueAtWidth(sidebar as Element, 768, "display")).toBe("fle…
+    289|     const topbar = container.querySelector('[data-nav="topbar"]');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
+AssertionError: expected 4 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 4
+
+ ❯ tests/__verifier/layout.test.tsx:308:86
+    306|     const grid = findGridAncestor(card);
+    307|     expect(grid, "未找到承载巡检卡片的栅格容器").not.toBeNull();
+    308|     expect(columnCount(valueAtWidth(grid as Element, 375, "grid-templa…
+       |                                                                                      ^
+    309|     expect(columnCount(valueAtWidth(grid as Element, 768, "grid-templa…
+    310|     expect(columnCount(valueAtWidth(grid as Element, 1440, "grid-templ…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：真实 Edge 三档 scrollWidth 不超过视口
+AssertionError: tablet: expected 1120 to be less than or equal to 768
+ ❯ tests/__verifier/layout.test.tsx:321:44
+    319|         expect(profile, `浏览器探针缺少 ${name}`).toBeTruthy();
+    320|         expect(profile.inner_width, name).toBeGreaterThan(0);
+    321|         expect(profile.scroll_width, name).toBeLessThanOrEqual(profile…
+       |                                            ^
+    322|         expect(profile.body_scroll_width, name).toBeLessThanOrEqual(pr…
+    323|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：真实 Edge 三档可视控件宽高均不低于 44px
+AssertionError: desktop: expected 37 to be greater than or equal to 44
+ ❯ tests/__verifier/layout.test.tsx:339:52
+    337|         expect(profile.min_height, name).not.toBeNull();
+    338|         expect(profile.min_width as number, name).toBeGreaterThanOrEqu…
+    339|         expect(profile.min_height as number, name).toBeGreaterThanOrEq…
+       |                                                    ^
+    340|         expect(profile.under44, name).toEqual([]);
+    341|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+ Test Files  2 failed (2)
+      Tests  6 failed | 2 passed (8)
+   Start at  06:13:56
+   Duration  6.62s (transform 147ms, setup 262ms, collect 505ms, tests 5.49s, environment 1.34s, prepare 207ms)
+

@@ -1,0 +1,37 @@
+
+ RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/worktrees/r3-mobile-first/storecheck/web
+
+ ✓ tests/__verifier/interaction.test.tsx (2 tests) 300ms
+ ❯ tests/__verifier/layout.test.tsx (6 tests | 1 failed) 587ms
+   × 三档布局契约 > 桌面顶栏：主视图保留顶栏导航与三个入口 65ms
+     → expected 'none' to be 'flex' // Object.is equality
+
+node.exe : ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+所在位置 行:15 字符: 10
++   $out = & "$nodeDir\node.exe" "node_modules\vitest\vitest.mjs" run t ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：主视图保留顶栏导航与三个入口
+AssertionError: expected 'none' to be 'flex' // Object.is equality
+
+Expected: "flex"
+Received: "none"
+
+ ❯ tests/__verifier/layout.test.tsx:299:58
+    297|     expect(topbar?.querySelectorAll(".nav-item").length).toBe(3);
+    298|     const baseDisplay = declaredValue(topbar as Element, "display", ba…
+    299|     expect(resolveVars(baseDisplay ?? "").toLowerCase()).toBe("flex");
+       |                                                          ^
+    300|     const desktop = findAtRule((params) => /min-width:\s*1200px/.test(…
+    301|     if (desktop) expect(displayInBlock(topbar as Element, desktop)).to…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 7 passed (8)
+   Start at  06:06:54
+   Duration  2.09s (transform 141ms, setup 259ms, collect 545ms, tests 887ms, environment 1.44s, prepare 234ms)
+

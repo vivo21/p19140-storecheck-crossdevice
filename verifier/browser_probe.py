@@ -140,6 +140,7 @@ def main() -> None:
     try:
         wait_health(base, server)
         metrics: dict[str, dict] = {}
+        states: dict[str, dict] = {}
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel="msedge", headless=True)
             for name, profile in PROFILES.items():
@@ -151,6 +152,7 @@ def main() -> None:
                     device_scale_factor=1,
                 )
                 page = context.new_page()
+                page.set_default_timeout(8000)
                 page.goto(base, wait_until="networkidle")
                 page.wait_for_function(
                     "() => !!document.querySelector('main button')",
@@ -159,9 +161,47 @@ def main() -> None:
                 measurement = page.evaluate(MEASURE_JS)
                 measurement["name"] = name
                 metrics[name] = measurement
+                if name == "mobile":
+                    tab_buttons = page.locator('[data-nav="bottom-tabs"] button')
+                    if tab_buttons.count() >= 3:
+                        try:
+                            tab_buttons.nth(2).click()
+                            page.wait_for_function("() => document.querySelectorAll('main button').length > 0")
+                            page.locator("main button").first.click()
+                            page.locator('[role="dialog"]').wait_for()
+                            states["login"] = page.evaluate(MEASURE_JS)
+                            page.get_by_role("button", name="稍后再说").click()
+                            page.locator('[role="dialog"]').wait_for(state="detached")
+                        except Exception as error:  # noqa: BLE001 - report state as unreachable
+                            states["login"] = {
+                                "name": "login",
+                                "unavailable": True,
+                                "error": f"{type(error).__name__}: {str(error)[:160]}",
+                            }
+                    else:
+                        states["login"] = {
+                            "name": "login",
+                            "unavailable": True,
+                            "error": "bottom-tabs login entry is unavailable",
+                        }
+                    try:
+                        if tab_buttons.count() >= 1:
+                            tab_buttons.nth(0).click()
+                        page.wait_for_function("() => document.querySelectorAll('main button').length > 0")
+                        page.locator("main button").first.click()
+                        page.locator('[role="dialog"]').wait_for()
+                        states["drawer"] = page.evaluate(MEASURE_JS)
+                        page.keyboard.press("Escape")
+                        page.locator('[role="dialog"]').wait_for(state="detached")
+                    except Exception as error:  # noqa: BLE001 - report state as unreachable
+                        states["drawer"] = {
+                            "name": "drawer",
+                            "unavailable": True,
+                            "error": f"{type(error).__name__}: {str(error)[:160]}",
+                        }
                 context.close()
             browser.close()
-        print(json.dumps({"base_url": base, "profiles": metrics}, ensure_ascii=False))
+        print(json.dumps({"base_url": base, "profiles": metrics, "states": states}, ensure_ascii=False))
     finally:
         server.terminate()
         try:

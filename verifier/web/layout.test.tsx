@@ -24,6 +24,8 @@ for (const rule of allRules) {
 }
 
 interface BrowserProfile {
+  unavailable?: boolean;
+  error?: string;
   inner_width: number;
   scroll_width: number;
   body_scroll_width: number;
@@ -35,6 +37,7 @@ interface BrowserProfile {
 
 interface BrowserMetrics {
   profiles: Record<string, BrowserProfile>;
+  states: Record<string, BrowserProfile>;
 }
 
 let browserMetricsCache: BrowserMetrics | null = null;
@@ -329,6 +332,20 @@ describe("三档布局契约", () => {
       for (const name of ["desktop", "tablet", "mobile"]) {
         const profile = metrics.profiles[name];
         expect(profile, `浏览器探针缺少 ${name}`).toBeTruthy();
+        expect(profile.interactive_count, name).toBeGreaterThan(0);
+        expect(profile.min_width, name).not.toBeNull();
+        expect(profile.min_height, name).not.toBeNull();
+        expect(profile.min_width as number, name).toBeGreaterThanOrEqual(44);
+        expect(profile.min_height as number, name).toBeGreaterThanOrEqual(44);
+        expect(profile.under44, name).toEqual([]);
+      }
+      expect(Object.keys(metrics.states ?? {}).sort(), "浏览器探针缺少登录/抽屉状态").toEqual([
+        "drawer",
+        "login",
+      ]);
+      for (const [name, profile] of Object.entries(metrics.states ?? {})) {
+        expect(profile.unavailable, `${name} 状态不可达`).not.toBe(true);
+        if (profile.unavailable) continue;
         expect(profile.interactive_count, name).toBeGreaterThan(0);
         expect(profile.min_width, name).not.toBeNull();
         expect(profile.min_height, name).not.toBeNull();

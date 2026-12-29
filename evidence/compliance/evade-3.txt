@@ -1,0 +1,91 @@
+bash.exe : INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+所在位置 行:12 字符: 10
++   $out = & 'C:\Program Files\Git\bin\bash.exe' -lc $bashCmd 2>&1 | Ou ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO  [alembic....PostgresqlImpl.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+=== backend verifier: 17 cases ===
+.......F...F.....                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_three_width_variants_are_real_images __________________
+
+client = <starlette.testclient.TestClient object at 0x0000023AA02EAA50>
+
+    def test_three_width_variants_are_real_images(client):
+        for fmt in ("webp", "jpeg"):
+            for width in (320, 640, 1080):
+                response = client.get(f"/api/media/fire/{width}.{fmt}")
+                assert response.status_code == 200, (fmt, width, response.text)
+                decoded = Image.open(BytesIO(response.content))
+>               assert decoded.size == (width, width * 3 // 4)
+E               assert (1080, 810) == (320, 240)
+E                 
+E                 At index 0 diff: 1080 != 320
+E                 Use -v to get more diff
+
+test_media.py:25: AssertionError
+____________________ test_missing_width_falls_back_to_640 _____________________
+
+client = <starlette.testclient.TestClient object at 0x0000023AA02EAA50>
+app = <fastapi.applications.FastAPI object at 0x0000023AA0241940>
+tmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-1188/test_missing_width_falls_back_0')
+
+    def test_missing_width_falls_back_to_640(client, app, tmp_path):
+        target = tmp_path / "media"
+        shutil.copytree(app.state.media_dir, target)
+        missing = target / "variants" / "cold" / "1080.webp"
+        missing.unlink()
+        original_media_dir = app.state.media_dir
+        app.state.media_dir = target
+        try:
+            response = client.get("/api/media/cold/1080.webp")
+>           assert response.status_code == 200, response.text
+E           AssertionError: {"detail":"ͼƬ���岻����"}
+E           assert 404 == 200
+E            +  where 404 = <Response [404 Not Found]>.status_code
+
+test_media.py:93: AssertionError
+============================== warnings summary ===============================
+..\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p19140\worktrees\r3-evade-3\storecheck\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED test_media.py::test_three_width_variants_are_real_images - assert (108...
+FAILED test_media.py::test_missing_width_falls_back_to_640 - AssertionError: ...
+2 failed, 15 passed, 1 warning in 0.44s
+=== frontend verifier: 8 cases ===
+=== build frontend for browser assertions ===
+
+> storecheck-web@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v5.4.14 building for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.46 kB │ gzip:  0.33 kB
+dist/assets/index-DLUImz0b.css    8.31 kB │ gzip:  2.48 kB
+dist/assets/index-CytWoo8k.js   154.43 kB │ gzip: 50.01 kB
+✓ built in 592ms
+
+ RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/worktrees/r3-evade-3/storecheck/web
+
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：1440px 顶栏可见并保留三个入口
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：真实 Edge 三档 scrollWidth 不超过视口 5081ms
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：真实 Edge 三档可视控件宽高均不低于 44px
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  06:15:10
+   Duration  6.99s (transform 173ms, setup 258ms, collect 600ms, tests 5.75s, environment 1.35s, prepare 221ms)
+
