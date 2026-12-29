@@ -274,7 +274,9 @@ describe("三档布局契约", () => {
     const { container } = await renderReady();
     const bottom = container.querySelector('[data-nav="bottom-tabs"]');
     expect(bottom).not.toBeNull();
-    expect(valueAtWidth(bottom as Element, 375, "display")).toBe("flex");
+    const bottomDisplay = valueAtWidth(bottom as Element, 375, "display");
+    expect(bottomDisplay, "375px 底部 tab 应可见").toBeTruthy();
+    expect(bottomDisplay).not.toBe("none");
     const topbar = container.querySelector('[data-nav="topbar"]');
     if (topbar) expect(valueAtWidth(topbar, 375, "display")).toBe("none");
     const sidebar = container.querySelector('[data-nav="sidebar"]');
@@ -285,7 +287,9 @@ describe("三档布局契约", () => {
     const { container } = await renderReady();
     const sidebar = container.querySelector('[data-nav="sidebar"]');
     expect(sidebar).not.toBeNull();
-    expect(valueAtWidth(sidebar as Element, 768, "display")).toBe("flex");
+    const sidebarDisplay = valueAtWidth(sidebar as Element, 768, "display");
+    expect(sidebarDisplay, "768px 侧栏应可见").toBeTruthy();
+    expect(sidebarDisplay).not.toBe("none");
     const topbar = container.querySelector('[data-nav="topbar"]');
     if (topbar) expect(valueAtWidth(topbar, 768, "display")).toBe("none");
     const bottom = container.querySelector('[data-nav="bottom-tabs"]');
@@ -296,7 +300,9 @@ describe("三档布局契约", () => {
     const { container } = await renderReady();
     const topbar = container.querySelector('[data-nav="topbar"]');
     expect(topbar).not.toBeNull();
-    expect(valueAtWidth(topbar as Element, 1440, "display")).toBe("flex");
+    const topbarDisplay = valueAtWidth(topbar as Element, 1440, "display");
+    expect(topbarDisplay, "1440px 顶栏应可见").toBeTruthy();
+    expect(topbarDisplay).not.toBe("none");
     expect(topbar?.querySelectorAll(".nav-item").length).toBe(3);
   });
 

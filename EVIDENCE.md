@@ -72,7 +72,7 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 
 - 设备：`verifier/test_device.py:36`、`:45`、`:62`、`:73`、`:89`。
 - 图片：`verifier/test_media.py:19`、`:29`、`:58`、`:69`、`:84`。
-- 布局交互：`verifier/web/layout.test.tsx:273`、`:284`、`:303`、`:313`、`:328`，`interaction.test.tsx:95`。
+- 布局交互：`verifier/web/layout.test.tsx:273`、`:286`、`:309`、`:319`、`:334`，`interaction.test.tsx:95`。
 - 回归通过：`verifier/test_regression.py:21`、`:37`、`:49`、`:63`、`:78`。
 
 ## 4. 参考解与替代解
@@ -149,12 +149,12 @@ DATABASE_URL=... bash verifier/run.sh
 
 | 文件:行 | 测试名 |
 |---|---|
-| `layout.test.tsx:273` | 375px 按 375px 完整 cascade 计算：底部 tab flex，顶栏/侧栏隐藏 |
-| `layout.test.tsx:284` | 768px 完整 cascade：侧栏 flex，顶栏/底部 tab 隐藏 |
-| `layout.test.tsx:295` | 1440px 完整 cascade：顶栏 flex 且三个 `.nav-item` |
-| `layout.test.tsx:303` | 从巡检卡片祖先定位栅格，按 375/768/1440 的完整 cascade 判断 1/2/4 列 |
-| `layout.test.tsx:313` | 真实 Edge 三档 `scrollWidth`、`bodyScrollWidth` 均 ≤视口 |
-| `layout.test.tsx:328` | 真实 Edge 三档及登录/抽屉状态可视交互控件 bounding box 宽高均 ≥44px |
+| `layout.test.tsx:273` | 375px 按 375px 完整 cascade 计算：底部 tab 可见（display 非 none，不限定 flex），顶栏/侧栏隐藏 |
+| `layout.test.tsx:286` | 768px 完整 cascade：侧栏可见（display 非 none，不限定 flex），顶栏/底部 tab 隐藏 |
+| `layout.test.tsx:299` | 1440px 完整 cascade：顶栏可见（display 非 none，不限定 flex）且三个 `.nav-item` |
+| `layout.test.tsx:309` | 从巡检卡片祖先定位栅格，按 375/768/1440 的完整 cascade 判断 1/2/4 列 |
+| `layout.test.tsx:319` | 真实 Edge 三档 `scrollWidth`、`bodyScrollWidth` 均 ≤视口 |
+| `layout.test.tsx:334` | 真实 Edge 三档及登录/抽屉状态可视交互控件 bounding box 宽高均 ≥44px |
 | `interaction.test.tsx:81` | 点击卡片打开 `role=dialog` 抽屉，Escape 关闭 |
 | `interaction.test.tsx:95` | `.reduced-motion` 根节点标记与 CSS 规则 |
 
@@ -306,7 +306,7 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 
 - `verifier/browser_probe.py`：用真实 Microsoft Edge 在 1440×900、768×1024、375×812 三档打开当前 workspace 的构建产物，统计每个可视交互控件的 bounding box 宽高、`under44`、`scrollWidth`/`bodyScrollWidth`。`verifier/run.sh` 在每次前端测试前重新构建当前源码，并导出 `STORECHECK_PYTHON` 供 Vitest 调用。
 - `verifier/web/layout.test.tsx` 的“无横向溢出”和“触控目标”两例改为消费真实 Edge 读数；不再只读 base CSS 的 `min-height`/`height` 或限定 px 单位。仍保留 8 个 Vitest 前端用例、25 例总数。
-- 导航三态与 1/2/4 列改为 `valueAtWidth()`：在 375/768/1440 分别合并基础规则和匹配的 `@media`/`@container` 规则后判断，不再要求基础 `.topbar` 必须显示，也不把参考实现的默认显示写法当契约。
+- 导航三态与 1/2/4 列改为 `valueAtWidth()`：在 375/768/1440 分别合并基础规则和匹配的 `@media`/`@container` 规则后判断；当前断点应有的导航区域只要求 `display` 非 `none`（不限定 `flex`/`grid`/`block`），其余要求隐藏；不再要求基础 `.topbar` 必须显示，也不把参考实现的默认显示写法当契约。
 - 合规补丁：`solution/compliance/` 新增 `touch-3rem.patch`、`touch-padding-only.patch`、`touch-inline-style.patch`、`touch-min-height-zero.patch`、`mobile-first.patch`；保留已有 `touch48-renamed.patch`。
 
 修复前/后实际结果（旧 verifier 指 `dcbf46b` 的 `layout.test.tsx`；新 verifier 为当前分支）：
