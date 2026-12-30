@@ -49,5 +49,9 @@ trap cleanup EXIT
 export STORECHECK_WEB_ROOT="$WEB"
 export STORECHECK_PYTHON="$PY"
 export NO_COLOR=1
+# Regression guard for browser-probe readiness: delay the inspection requests
+# so the probe must wait for real cards/fields/images instead of the always-on
+# footer pager button. Implementations have no performance limit.
+export STORECHECK_PROBE_DELAY_MS="${STORECHECK_PROBE_DELAY_MS:-1200}"
 (cd "$WEB" && node node_modules/vitest/vitest.mjs run tests/__verifier --reporter=verbose --no-color) || rc=1
 exit "$rc"

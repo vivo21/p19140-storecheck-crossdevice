@@ -8,6 +8,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -119,6 +120,98 @@ MEASURE_JS = r"""
 }
 """
 
+READY_JS = r"""
+() => {
+  const loaded = (img) => {
+    const src = img.currentSrc || img.src || '';
+    return !!src && img.complete && img.naturalWidth > 0;
+  };
+  const marked = document.querySelectorAll('main [data-field]');
+  const photo = document.querySelector('main [data-field="photo"] img');
+  if (photo) return marked.length > 0 && loaded(photo);
+  if (marked.length > 0) return false;
+  const fallback = document.querySelector('main img');
+  return (
+    !!fallback &&
+    !!fallback.closest('button, [role="button"], a') &&
+    loaded(fallback)
+  );
+}
+"""
+
+DIALOG_READY_JS = r"""
+(kind) => {
+  const dialog = document.querySelector('[role="dialog"]');
+  if (!dialog) return false;
+  const style = getComputedStyle(dialog);
+  if (
+    style.display === 'none' ||
+    style.visibility === 'hidden' ||
+    Number(style.opacity) === 0
+  ) {
+    return false;
+  }
+  const box = dialog.getBoundingClientRect();
+  if (box.width <= 0 || box.height <= 0) return false;
+  if (typeof dialog.getAnimations === 'function') {
+    const animations = dialog.getAnimations({ subtree: true });
+    if (
+      animations.some(
+        (animation) =>
+          animation.playState === 'running' || animation.playState === 'pending',
+      )
+    ) {
+      return false;
+    }
+  }
+  const controls = dialog.querySelectorAll(
+    'button, a, input, select, textarea, [role="button"]',
+  );
+  if (controls.length === 0) return false;
+  const text = dialog.innerText || '';
+  if (kind === 'login') {
+    return (
+      dialog.querySelectorAll('input').length >= 2 &&
+      text.includes('稍后再说') &&
+      text.includes('登录')
+    );
+  }
+  if (kind === 'drawer') {
+    return (
+      dialog.getAttribute('aria-label') === '巡检详情' &&
+      !!dialog.querySelector('[aria-label="关闭详情"]') &&
+      text.trim().length > 0
+    );
+  }
+  return true;
+}
+"""
+
+SLOW_FETCH_JS = r"""
+((delayMs) => {
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const input = args[0];
+    const url =
+      typeof input === 'string'
+        ? input
+        : input && input.url
+          ? input.url
+          : String(input);
+    if (url.includes('/api/inspections')) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+    return originalFetch(...args);
+  };
+})(__DELAY__);
+"""
+
+SETTLE_JS = r"""
+() => new Promise((resolve) =>
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))),
+)
+"""
+
 
 def free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
@@ -126,11 +219,13 @@ def free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def wait_health(base: str, server: subprocess.Popen) -> None:
-    deadline = time.time() + 25
+def wait_health(base: str, server: subprocess.Popen, timeout: float = 40.0) -> None:
+    deadline = time.time() + timeout
     while time.time() < deadline:
         if server.poll() is not None:
-            raise RuntimeError("StoreCheck server exited before health check")
+            raise RuntimeError(
+                f"StoreCheck server exited before health check (exit={server.returncode})"
+            )
         try:
             if httpx.get(f"{base}/api/health", timeout=1.5).status_code == 200:
                 return
@@ -140,33 +235,79 @@ def wait_health(base: str, server: subprocess.Popen) -> None:
     raise RuntimeError("StoreCheck server did not become healthy")
 
 
+def start_server():
+    attempts = max(1, int(os.environ.get("STORECHECK_PROBE_STARTUP_ATTEMPTS", "3")))
+    health_timeout = float(os.environ.get("STORECHECK_PROBE_HEALTH_TIMEOUT", "40"))
+    errors = []
+    for attempt in range(1, attempts + 1):
+        port = free_port()
+        base = f"http://127.0.0.1:{port}"
+        log = tempfile.TemporaryFile(mode="w+b")
+        server = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "uvicorn",
+                "app.main:app",
+                "--app-dir",
+                str(STORE_ROOT),
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(port),
+                "--log-level",
+                "warning",
+            ],
+            cwd=str(ROOT),
+            env=os.environ.copy(),
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        )
+        try:
+            wait_health(base, server, health_timeout)
+            return base, server, log
+        except Exception as error:  # noqa: BLE001 - retry transient startup failures
+            server.terminate()
+            try:
+                server.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                try:
+                    server.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
+            log.flush()
+            log.seek(0)
+            tail = log.read().decode("utf-8", errors="replace")[-2000:]
+            log.close()
+            errors.append(
+                f"attempt {attempt}/{attempts} port={port}: {error}; server output={tail}"
+            )
+            time.sleep(1)
+    raise RuntimeError(
+        "StoreCheck probe server failed to become healthy: " + " | ".join(errors)
+    )
+
+
+def wait_for_inspection_ready(page) -> None:
+    page.wait_for_function(READY_JS, timeout=30000)
+    page.evaluate(
+        "() => (document.fonts && document.fonts.ready ? document.fonts.ready.then(() => true) : true)"
+    )
+    page.evaluate(SETTLE_JS)
+
+
+def wait_for_dialog_ready(page, kind: str) -> None:
+    page.wait_for_function(DIALOG_READY_JS, arg=kind, timeout=30000)
+    page.evaluate(SETTLE_JS)
+
+
 def main() -> None:
     if not (os.environ.get("DATABASE_URL") or os.environ.get("STORECHECK_DATABASE_URL")):
         raise SystemExit("DATABASE_URL is required for the browser probe")
-    port = free_port()
-    base = f"http://127.0.0.1:{port}"
-    server = subprocess.Popen(
-        [
-            sys.executable,
-            "-m",
-            "uvicorn",
-            "app.main:app",
-            "--app-dir",
-            str(STORE_ROOT),
-            "--host",
-            "127.0.0.1",
-            "--port",
-            str(port),
-            "--log-level",
-            "warning",
-        ],
-        cwd=str(ROOT),
-        env=os.environ.copy(),
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    delay_ms = int(os.environ.get("STORECHECK_PROBE_DELAY_MS", "0"))
+    base, server, server_log = start_server()
     try:
-        wait_health(base, server)
         metrics: dict[str, dict] = {}
         states: dict[str, dict] = {}
         with sync_playwright() as playwright:
@@ -180,12 +321,13 @@ def main() -> None:
                     device_scale_factor=1,
                 )
                 page = context.new_page()
-                page.set_default_timeout(15000)
+                page.set_default_timeout(30000)
+                if delay_ms > 0:
+                    page.add_init_script(
+                        SLOW_FETCH_JS.replace("__DELAY__", str(delay_ms))
+                    )
                 page.goto(base, wait_until="networkidle", timeout=20000)
-                page.wait_for_function(
-                    "() => !!document.querySelector('main button')",
-                    timeout=20000,
-                )
+                wait_for_inspection_ready(page)
                 measurement = page.evaluate(MEASURE_JS)
                 measurement["name"] = name
                 metrics[name] = measurement
@@ -194,7 +336,7 @@ def main() -> None:
                     try:
                         tab_nav.filter(has_text="账户").first.click()
                         page.locator('main button, main [role="button"], main a').filter(has_text="店长登录").first.click()
-                        page.locator('[role="dialog"]').wait_for()
+                        wait_for_dialog_ready(page, "login")
                         states["login"] = page.evaluate(MEASURE_JS)
                         page.locator('[role="dialog"] button, [role="dialog"] [role="button"], [role="dialog"] a').filter(has_text="稍后再说").first.click()
                         page.locator('[role="dialog"]').wait_for(state="detached")
@@ -206,9 +348,9 @@ def main() -> None:
                         }
                     try:
                         tab_nav.filter(has_text="巡检").first.click()
-                        page.wait_for_function("() => !!document.querySelector('main img')")
+                        wait_for_inspection_ready(page)
                         page.locator('main button, main [role="button"], main a').filter(has=page.locator("img")).first.click()
-                        page.locator('[role="dialog"]').wait_for()
+                        wait_for_dialog_ready(page, "drawer")
                         states["drawer"] = page.evaluate(MEASURE_JS)
                         page.keyboard.press("Escape")
                         page.locator('[role="dialog"]').wait_for(state="detached")
@@ -227,6 +369,7 @@ def main() -> None:
             server.wait(timeout=10)
         except subprocess.TimeoutExpired:
             server.kill()
+        server_log.close()
 
 
 if __name__ == "__main__":

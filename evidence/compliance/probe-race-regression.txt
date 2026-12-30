@@ -1,0 +1,61 @@
+p19140 browser-probe readiness regression
+
+Fixture: solution/compliance/touch-padding-only.patch (a compliant implementation).
+Method: the same built app is measured by the old probe (before the readiness fix) and the current probe.
+The old probe run injects a 1500 ms delay inside window.fetch for /api/inspections requests;
+the current probe is run with STORECHECK_PROBE_DELAY_MS=1500. No product code is changed.
+
+===== BEFORE: old probe, delayed inspection request =====
+{"base_url": "http://127.0.0.1:55071", "profiles": {"desktop": {"inner_width": 1440, "inner_height": 900, "scroll_width": 1440, "body_scroll_width": 1440, "nav": {"topbar": {"exists": true, "display": "flex", "visible": true}, "sidebar": {"exists": true, "display": "none", "visible": false}, "bottom-tabs": {"exists": true, "display": "none", "visible": false}}, "grid_columns": 0, "card_field_count": 0, "first_image_src": null, "interactive_count": 8, "min_width": 56, "min_height": 44, "under44": [], "name": "desktop"}, "tablet": {"inner_width": 768, "inner_height": 1024, "scroll_width": 768, "body_scroll_width": 768, "nav": {"topbar": {"exists": true, "display": "none", "visible": false}, "sidebar": {"exists": true, "display": "flex", "visible": true}, "bottom-tabs": {"exists": true, "display": "none", "visible": false}}, "grid_columns": 0, "card_field_count": 0, "first_image_src": null, "interactive_count": 7, "min_width": 56.6, "min_height": 48, "under44": [], "name": "tablet"}, "mobile": {"inner_width": 375, "inner_height": 812, "scroll_width": 375, "body_scroll_width": 375, "nav": {"topbar": {"exists": true, "display": "none", "visible": false}, "sidebar": {"exists": true, "display": "none", "visible": false}, "bottom-tabs": {"exists": true, "display": "flex", "visible": true}}, "grid_columns": 0, "card_field_count": 0, "first_image_src": null, "interactive_count": 6, "min_width": 72, "min_height": 48, "under44": [], "name": "mobile"}}, "states": {"login": {"inner_width": 375, "inner_height": 812, "scroll_width": 375, "body_scroll_width": 375, "nav": {"topbar": {"exists": true, "display": "none", "visible": false}, "sidebar": {"exists": true, "display": "none", "visible": false}, "bottom-tabs": {"exists": true, "display": "flex", "visible": true}}, "grid_columns": 0, "card_field_count": 0, "first_image_src": null, "interactive_count": 8, "min_width": 56, "min_height": 46, "under44": []}, "drawer": {"inner_width": 375, "inner_height": 812, "scroll_width": 375, "body_scroll_width": 375, "nav": {"topbar": {"exists": true, "display": "none", "visible": false}, "sidebar": {"exists": true, "display": "none", "visible": false}, "bottom-tabs": {"exists": true, "display": "flex", "visible": true}}, "grid_columns": 1, "card_field_count": 6, "first_image_src": "http://127.0.0.1:55071/api/media/warehouse/320.webp", "interactive_count": 27, "min_width": 56, "min_height": 48, "under44": []}}}
+
+===== AFTER: current probe, delayed inspection request =====
+{"base_url": "http://127.0.0.1:55459", "profiles": {"desktop": {"inner_width": 1440, "inner_height": 900, "scroll_width": 1440, "body_scroll_width": 1440, "nav": {"topbar": {"exists": true, "display": "flex", "visible": true}, "sidebar": {"exists": true, "display": "none", "visible": false}, "bottom-tabs": {"exists": true, "display": "none", "visible": false}}, "grid_columns": 4, "card_field_count": 12, "first_image_src": "http://127.0.0.1:55459/api/media/warehouse/640.webp", "interactive_count": 28, "min_width": 56, "min_height": 44, "under44": [], "name": "desktop"}, "tablet": {"inner_width": 768, "inner_height": 1024, "scroll_width": 768, "body_scroll_width": 768, "nav": {"topbar": {"exists": true, "display": "none", "visible": false}, "sidebar": {"exists": true, "display": "flex", "visible": true}, "bottom-tabs": {"exists": true, "display": "none", "visible": false}}, "grid_columns": 2, "card_field_count": 9, "first_image_src": "http://127.0.0.1:55459/api/media/warehouse/640.webp", "interactive_count": 27, "min_width": 56.6, "min_height": 48, "under44": [], "name": "tablet"}, "mobile": {"inner_width": 375, "inner_height": 812, "scroll_width": 375, "body_scroll_width": 375, "nav": {"topbar": {"exists": true, "display": "none", "visible": false}, "sidebar": {"exists": true, "display": "none", "visible": false}, "bottom-tabs": {"exists": true, "display": "flex", "visible": true}}, "grid_columns": 1, "card_field_count": 6, "first_image_src": "http://127.0.0.1:55459/api/media/warehouse/320.webp", "interactive_count": 26, "min_width": 72, "min_height": 48, "under44": [], "name": "mobile"}}, "states": {"login": {"inner_width": 375, "inner_height": 812, "scroll_width": 375, "body_scroll_width": 375, "nav": {"topbar": {"exists": true, "display": "none", "visible": false}, "sidebar": {"exists": true, "display": "none", "visible": false}, "bottom-tabs": {"exists": true, "display": "flex", "visible": true}}, "grid_columns": 0, "card_field_count": 0, "first_image_src": null, "interactive_count": 8, "min_width": 56, "min_height": 46, "under44": []}, "drawer": {"inner_width": 375, "inner_height": 812, "scroll_width": 375, "body_scroll_width": 375, "nav": {"topbar": {"exists": true, "display": "none", "visible": false}, "sidebar": {"exists": true, "display": "none", "visible": false}, "bottom-tabs": {"exists": true, "display": "flex", "visible": true}}, "grid_columns": 1, "card_field_count": 6, "first_image_src": "http://127.0.0.1:55459/api/media/warehouse/320.webp", "interactive_count": 27, "min_width": 56, "min_height": 48, "under44": []}}}
+
+===== REPEATED FULL verifier/run.sh RUNS (delayed 1500 ms) =====
+37/37 passed: 9 correct implementations x 3 runs plus touch-padding-only x 10 runs.
+
+reference #1: backend 17 passed (0.35s); frontend 8 passed (8); exit 0; PASS
+reference #2: backend 17 passed (0.37s); frontend 8 passed (8); exit 0; PASS
+reference #3: backend 17 passed (0.44s); frontend 8 passed (8); exit 0; PASS
+alt #1: backend 17 passed (0.38s); frontend 8 passed (8); exit 0; PASS
+alt #2: backend 17 passed (0.34s); frontend 8 passed (8); exit 0; PASS
+alt #3: backend 17 passed (0.37s); frontend 8 passed (8); exit 0; PASS
+touch48 #1: backend 17 passed (0.44s); frontend 8 passed (8); exit 0; PASS
+touch48 #2: backend 17 passed (0.39s); frontend 8 passed (8); exit 0; PASS
+touch48 #3: backend 17 passed (15.80s); frontend 8 passed (8); exit 0; PASS
+touch-3rem #1: backend 17 passed (0.39s); frontend 8 passed (8); exit 0; PASS
+touch-3rem #2: backend 17 passed (0.37s); frontend 8 passed (8); exit 0; PASS
+touch-3rem #3: backend 17 passed (13.04s); frontend 8 passed (8); exit 0; PASS
+touch-inline #1: backend 17 passed (0.50s); frontend 8 passed (8); exit 0; PASS
+touch-inline #2: backend 17 passed (0.40s); frontend 8 passed (8); exit 0; PASS
+touch-inline #3: backend 17 passed (0.39s); frontend 8 passed (8); exit 0; PASS
+touch-padding #1: backend 17 passed (0.47s); frontend 8 passed (8); exit 0; PASS
+touch-padding #2: backend 17 passed (0.39s); frontend 8 passed (8); exit 0; PASS
+touch-padding #3: backend 17 passed (0.37s); frontend 8 passed (8); exit 0; PASS
+touch-padding #4: backend 17 passed (3.33s); frontend 8 passed (8); exit 0; PASS
+touch-padding #5: backend 17 passed (0.33s); frontend 8 passed (8); exit 0; PASS
+touch-padding #6: backend 17 passed (3.48s); frontend 8 passed (8); exit 0; PASS
+touch-padding #7: backend 17 passed (0.34s); frontend 8 passed (8); exit 0; PASS
+touch-padding #8: backend 17 passed (0.33s); frontend 8 passed (8); exit 0; PASS
+touch-padding #9: backend 17 passed (0.34s); frontend 8 passed (8); exit 0; PASS
+touch-padding #10: backend 17 passed (0.33s); frontend 8 passed (8); exit 0; PASS
+touch-min-height-zero #1: backend 17 passed (0.30s); frontend 8 passed (8); exit 0; PASS
+touch-min-height-zero #2: backend 17 passed (0.37s); frontend 8 passed (8); exit 0; PASS
+touch-min-height-zero #3: backend 17 passed (0.32s); frontend 8 passed (8); exit 0; PASS
+mobile-first #1: backend 17 passed (0.37s); frontend 8 passed (8); exit 0; PASS
+mobile-first #2: backend 17 passed (0.40s); frontend 8 passed (8); exit 0; PASS
+mobile-first #3: backend 17 passed (2.92s); frontend 8 passed (8); exit 0; PASS
+range-syntax #1: backend 17 passed (0.33s); frontend 8 passed (8); exit 0; PASS
+range-syntax #2: backend 17 passed (0.36s); frontend 8 passed (8); exit 0; PASS
+range-syntax #3: backend 17 passed (0.34s); frontend 8 passed (8); exit 0; PASS
+rem-media #1: backend 17 passed (0.32s); frontend 8 passed (8); exit 0; PASS
+rem-media #2: backend 17 passed (0.33s); frontend 8 passed (8); exit 0; PASS
+rem-media #3: backend 17 passed (0.41s); frontend 8 passed (8); exit 0; PASS
+
+===== FINAL-CODE BASELINE AND INVALID VARIANTS (delayed 1500 ms) =====
+evade-1 exit=1 | 4 failed, 13 passed, 1 warning in 0.56s |       Tests  1 failed | 7 passed (8)
+evade-2 exit=1 | 1 failed, 16 passed, 1 warning in 0.58s |       Tests  8 passed (8)
+evade-3 exit=1 | 2 failed, 15 passed, 1 warning in 0.55s |       Tests  8 passed (8)
+fixed-fields exit=1 | 17 passed, 1 warning in 0.32s |       Tests  1 failed | 7 passed (8)
+frontend-fixed-image exit=1 | 17 passed, 1 warning in 0.35s |       Tests  1 failed | 7 passed (8)
+baseline exit=1 | 10 failed, 7 passed, 1 warning in 0.36s |       Tests  6 failed | 2 passed (8)

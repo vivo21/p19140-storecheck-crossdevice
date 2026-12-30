@@ -1,5 +1,5 @@
 bash.exe : INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
-所在位置 行:29 字符: 8
+所在位置 行:23 字符: 8
 + $out = & 'C:\Program Files\Git\bin\bash.exe' -lc $bashCmd 2>&1 | Out- ...
 +        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (INFO  [alembic....PostgresqlImpl.:String) [], RemoteException
@@ -11,7 +11,7 @@ FF.FF.FFFFFF.....                                                        [100%]
 ================================== FAILURES ===================================
 _______________ test_mobile_user_agent_returns_lite_six_fields ________________
 
-client = <starlette.testclient.TestClient object at 0x000001D1306F67B0>
+client = <starlette.testclient.TestClient object at 0x00000235059AA7B0>
 
     def test_mobile_user_agent_returns_lite_six_fields(client):
         _, payload = _page(client, MOBILE_UA)
@@ -24,7 +24,7 @@ E         + mobile
 test_device.py:38: AssertionError
 _____________ test_tablet_user_agent_returns_standard_nine_fields _____________
 
-client = <starlette.testclient.TestClient object at 0x000001D1306F67B0>
+client = <starlette.testclient.TestClient object at 0x00000235059AA7B0>
 
     def test_tablet_user_agent_returns_standard_nine_fields(client):
         _, payload = _page(client, TABLET_UA)
@@ -37,7 +37,7 @@ E         + mobile
 test_device.py:47: AssertionError
 _______________ test_client_hint_takes_priority_over_user_agent _______________
 
-client = <starlette.testclient.TestClient object at 0x000001D1306F67B0>
+client = <starlette.testclient.TestClient object at 0x00000235059AA7B0>
 
     def test_client_hint_takes_priority_over_user_agent(client):
         _, payload = _page(
@@ -54,7 +54,7 @@ E         + full
 test_device.py:68: AssertionError
 __________________ test_save_data_downgrades_desktop_to_lite __________________
 
-client = <starlette.testclient.TestClient object at 0x000001D1306F67B0>
+client = <starlette.testclient.TestClient object at 0x00000235059AA7B0>
 
     def test_save_data_downgrades_desktop_to_lite(client):
         _, payload = _page(client, DESKTOP_UA, {"Save-Data": "on"})
@@ -67,7 +67,7 @@ E         + full
 test_device.py:75: AssertionError
 _____________ test_response_varies_on_user_agent_and_client_hints _____________
 
-client = <starlette.testclient.TestClient object at 0x000001D1306F67B0>
+client = <starlette.testclient.TestClient object at 0x00000235059AA7B0>
 
     def test_response_varies_on_user_agent_and_client_hints(client):
         response, _ = _page(client, DESKTOP_UA)
@@ -81,7 +81,7 @@ E         'sec-ch-ua'
 test_device.py:92: AssertionError
 __________________ test_three_width_variants_are_real_images __________________
 
-client = <starlette.testclient.TestClient object at 0x000001D1306F67B0>
+client = <starlette.testclient.TestClient object at 0x00000235059AA7B0>
 
     def test_three_width_variants_are_real_images(client):
         for fmt in ("webp", "jpeg"):
@@ -98,7 +98,7 @@ E                 Use -v to get more diff
 test_media.py:25: AssertionError
 __________________ test_photo_metadata_has_srcset_and_sizes ___________________
 
-client = <starlette.testclient.TestClient object at 0x000001D1306F67B0>
+client = <starlette.testclient.TestClient object at 0x00000235059AA7B0>
 
     def test_photo_metadata_has_srcset_and_sizes(client):
         desktop = client.get(
@@ -112,7 +112,7 @@ E        +  where False = isinstance('/api/media/warehouse/1080.webp', dict)
 test_media.py:34: AssertionError
 _______________ test_media_content_type_cache_control_and_etag ________________
 
-client = <starlette.testclient.TestClient object at 0x000001D1306F67B0>
+client = <starlette.testclient.TestClient object at 0x00000235059AA7B0>
 
     def test_media_content_type_cache_control_and_etag(client):
         response = client.get("/api/media/cold/640.webp")
@@ -126,7 +126,7 @@ E         + image/jpeg
 test_media.py:61: AssertionError
 _____________________ test_all_variants_are_at_most_120kb _____________________
 
-client = <starlette.testclient.TestClient object at 0x000001D1306F67B0>
+client = <starlette.testclient.TestClient object at 0x00000235059AA7B0>
 
     def test_all_variants_are_at_most_120kb(client):
         assets = ("fire", "cold", "shelf", "checkout", "warehouse")
@@ -149,9 +149,9 @@ E                    +    where b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x
 test_media.py:76: AssertionError
 ____________________ test_missing_width_falls_back_to_640 _____________________
 
-client = <starlette.testclient.TestClient object at 0x000001D1306F67B0>
-app = <fastapi.applications.FastAPI object at 0x000001D1306497F0>
-tmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-1358/test_missing_width_falls_back_0')
+client = <starlette.testclient.TestClient object at 0x00000235059AA7B0>
+app = <fastapi.applications.FastAPI object at 0x00000235058F97F0>
+tmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-1503/test_missing_width_falls_back_0')
 
     def test_missing_width_falls_back_to_640(client, app, tmp_path):
         target = tmp_path / "media"
@@ -187,7 +187,7 @@ FAILED test_media.py::test_photo_metadata_has_srcset_and_sizes - AssertionErr...
 FAILED test_media.py::test_media_content_type_cache_control_and_etag - Assert...
 FAILED test_media.py::test_all_variants_are_at_most_120kb - AssertionError: (...
 FAILED test_media.py::test_missing_width_falls_back_to_640 - AssertionError: ...
-10 failed, 7 passed, 1 warning in 0.72s
+10 failed, 7 passed, 1 warning in 0.36s
 === frontend verifier: 8 cases ===
 === build frontend for browser assertions ===
 
@@ -202,14 +202,14 @@ computing gzip size...
 dist/index.html                   0.46 kB │ gzip:  0.33 kB
 dist/assets/index-Ct70I347.css    5.99 kB │ gzip:  1.95 kB
 dist/assets/index-DZHlDhKh.js   152.75 kB │ gzip: 49.50 kB
-✓ built in 934ms
+✓ built in 525ms
 
  RUN  v2.1.9 D:/ClawHunt/deliverables/p19140-storecheck-crossdevice/storecheck/web
 
- ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭 328ms
+ ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
  × tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
    → expected null not to be null
- × tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏 36596ms
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏 67829ms
    → 375px 底部 tab 应可见: expected false to be true // Object.is equality
  × tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
    → 768px 侧栏应可见: expected false to be true // Object.is equality
@@ -318,6 +318,6 @@ AssertionError: desktop: expected 37 to be greater than or equal to 44
 
  Test Files  2 failed (2)
       Tests  6 failed | 2 passed (8)
-   Start at  18:54:57
-   Duration  38.80s (transform 207ms, setup 407ms, collect 752ms, tests 37.10s, environment 2.07s, prepare 302ms)
+   Start at  20:39:29
+   Duration  69.36s (transform 127ms, setup 264ms, collect 477ms, tests 68.13s, environment 1.30s, prepare 228ms)
 

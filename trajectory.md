@@ -125,3 +125,4 @@ jsdom 不做真实排版，所以导航三态、栅格 1/2/4、卡片 `[data-fie
 - 触控/布局泛化：3rem、padding-only、inline-style、min-height:0、mobile-first 五个合规变体均 25/25；旧静态断言分别误报 3rem 与 mobile-first，新版本改测真实 Edge 并完整合并视口 cascade。
 - 媒体查询语法泛化：range 语法与 rem 媒体查询两个合规变体均 25/25；旧静态解析器只识别 px 型 `min-width:`/`max-width:`，对两者各误报 3 个前端用例；新版本改用真实 Edge 的导航可见性与栅格列数，不再解析媒体查询文本。
 - 字段/图片断言回归：前端固定渲染 12 字段与前端固定加载 1080 图两个反例，在旧 verifier 下各前端 8/8 通过，当前 verifier 下各 1 failed/7 passed（分别命中卡片字段数与手机 currentSrc 断言）；参考、替代与 8 个合规变体仍 25/25。
+- 探针加载就绪回归：旧探针只等 `main button`，会命中数据到达前就已存在的页脚分页按钮；在 1.5 秒延迟 `fetch` 的同一合规实现上，旧探针三档读到 grid=0、字段=0、首图为空。当前探针等待 `main [data-field="photo"] img`、字段标记、图片 complete/currentSrc、弹层内容与动画结束，并支持 1.2 秒默认延迟请求回归与服务器启动重试；10 个正确实现各 3 次、touch-padding 10 次完整运行均 25/25。

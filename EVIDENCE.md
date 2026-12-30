@@ -210,7 +210,7 @@ DATABASE_URL=... storecheck/.venv/Scripts/python.exe scripts/capture_evidence.py
 - `migrations/001_storecheck.sql` 的 SHA-256：`48225977a238c79c2c7e591fbeb458a564b1c967feacebe51c7a61cc9aa4d9a3`。
 - 5 张源图 SHA-256 与字节数见 `evidence/media-source-sha256.txt`。
 - 源文件计数命令在 `evidence/source-count.txt` 与 `evidence/source-count-reference.txt`；基线 21，参考/替代 27。
-- `sha256sum -c MANIFEST.sha256` 与 `sha256sum -c verifier/MANIFEST.sha256` 的实跑结果：见 `evidence/runs/manifest-check.txt`（最新修复后为 595 项与 8 项，均 0 失败）。
+- `sha256sum -c MANIFEST.sha256` 与 `sha256sum -c verifier/MANIFEST.sha256` 的实跑结果：见 `evidence/runs/manifest-check.txt`（最新修复后为 599 项与 8 项，均 0 失败）。
 
 ## 9. 尚未完成的独立项
 
@@ -370,3 +370,32 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 | `ua-only.patch` / `fixed-image.patch` | 24/25 / 23/25 | 24/25 / 23/25 | 原断言继续拦截 |
 
 日志在 `evidence/compliance/`：`fixed-fields-old.txt`、`fixed-fields-current.txt`、`fixed-fields-browser.json`、`frontend-fixed-image-old.txt`、`frontend-fixed-image-current.txt`、`frontend-fixed-image-browser.json`；当前矩阵日志为 `baseline.txt`、`reference.txt`、`alt.txt`、`evade-1/2/3.txt` 与各合规变体 `*-current.txt`。所有正确实现当前浏览器 JSON 的 `card_field_count` 为 6/9/12，手机 `first_image_src` 以 `/320.webp` 结尾。
+
+## 16. 最新审查缺陷修复：浏览器探针加载竞态与延迟回归（当前 verifier）
+
+最新审查 `review.json` / `review.md`（`round=2`，受审 `62355705e6c040b05268f9dcda3104b2746a9f34`，delivery SHA `4f6e5577...`）指出 1 项 high：`browser_probe.py` 在 `page.goto(..., wait_until="networkidle")` 后只等待 `main button`，而分页按钮在数据到达前就已渲染，探针可能在卡片未渲染时测量，读到 `grid_columns=0`、`card_field_count=0`、`first_image_src=null`。审查方在合规 `touch-padding-only` 变体上 9 次运行出现 1 次 `desktop: expected +0 to be 4`，随后 8 次通过；临时将首屏 `getInspections` 延迟 1.5 秒可稳定复现三档 0/None。
+
+根因与复现：
+
+- `storecheck/web/src/App.tsx` 的 `<footer className="pager">` 在 `pageData` 到达前就位于 `main`，旧就绪条件 `main button` 立即满足；`storecheck/web/src/api.ts` 的 `getInspections` 若延迟发起，`networkidle` 可能在请求开始前就返回，随后 `MEASURE_JS` 从 `main [data-field="photo"] img`/`main img` 找不到卡片，返回 0/None。
+- 修复前证据：在合规 `solution/compliance/touch-padding-only.patch` 上注入 1500ms `fetch` 延迟后运行旧探针，desktop/tablet/mobile 均为 `grid_columns=0`、`card_field_count=0`、`first_image_src=null`（`evidence/compliance/probe-race-before.json`）；同一轮的抽屉状态已是 6 字段、320 图。
+
+修复：
+
+- `verifier/browser_probe.py` 新增 `READY_JS` / `wait_for_inspection_ready`：每次导航后等待 `main [data-field="photo"] img` 存在、`main [data-field]` 数量 >0、图片 `currentSrc` 非空且 `complete`/`naturalWidth>0`，随后等待 `document.fonts.ready` 与两帧 `requestAnimationFrame`。无 `data-field` 的基线树使用 `main` 内可点击卡片中的已加载图片作为回退，不会因页脚按钮提前测量。
+- 登录态等待 `role="dialog"` 可见、无运行中动画、至少两个输入与「稍后再说」「登录」按钮；抽屉等待 `role="dialog"` 可见、无障碍名称为「巡检详情」、「关闭详情」按钮与动画结束。页面默认超时 30 秒。
+- 探针新增启动稳定性：uvicorn 健康检查 40 秒，失败（含进程提前退出）最多重试 3 次，使用新端口，失败时把服务器输出尾部写入错误；这消除了压力运行中出现的 `StoreCheck server did not become healthy` 瞬时失败。
+- `verifier/run.sh` 在每次前端验收中默认导出 `STORECHECK_PROBE_DELAY_MS=1200`；探针通过 `page.add_init_script` 在页面内延迟 `/api/inspections` 请求，标准 `bash verifier/run.sh` 即可回归就绪等待。`STORECHECK_PROBE_DELAY_MS` 可覆盖或置 0，测试用例仍为 17+8=25。
+
+修复后实际结果（同一 `touch-padding-only` 合规实现，1500ms 延迟）：
+
+| 视图 | 修复前旧探针 | 修复后当前探针 |
+|---|---|---|
+| desktop | grid=0，fields=0，img=null | grid=4，fields=12，img=`.../640.webp` |
+| tablet | grid=0，fields=0，img=null | grid=2，fields=9，img=`.../640.webp` |
+| mobile | grid=0，fields=0，img=null | grid=1，fields=6，img=`.../320.webp` |
+| login / drawer | 旧探针 base 已失准 | 两者 `interactive_count>0`、`under44=[]`、可达 |
+
+修复后证据：`evidence/compliance/probe-race-after.json`。重复压力（`STORECHECK_PROBE_DELAY_MS=1500`，完整 `verifier/run.sh`）：参考、替代与 8 个合规实现各 3 次，`touch-padding-only` 额外累计 10 次，共 **37/37** 次后端 17 passed、前端 8 passed、exit 0；摘要见 `evidence/compliance/probe-race-stress.txt`，完整原始日志为任务目录 `round9-stress-*.txt`。最终代码下基线仍 16F/9P（`round9-baseline.txt`），`css-only` 20/25、`ua-only` 24/25、`fixed-image` 23/25、`fixed-fields` 与 `frontend-fixed-image` 各 24/25（`round9-*.txt`，日志已刷新到 `evidence/compliance/` 的 `baseline.txt`、`evade-1/2/3.txt`、`*-current.txt` 与 `*-browser.json`）。
+
+最终 commit 的本地 `git archive` 全新目录离线复验日志为任务目录 `round10-final-*.txt`；该复验在提交后执行，结果记入工作台 `selfcheck.md` 与交付正文。`evidence/compliance/probe-race-regression.txt` 汇总了修复前后探针 JSON、37 次压力与最终代码下基线/反例结果。

@@ -42,7 +42,7 @@ cd storecheck
 DATABASE_URL=<测试库连接串> bash verifier/run.sh
 ```
 
-`verifier/run.sh` 先跑 17 个后端用例，再跑 8 个 Vitest 前端用例；总数为 25。其中导航三态、栅格 1/2/4、卡片 `[data-field]` 字段数 6/9/12、手机首图 `currentSrc` 为 320 宽、触控目标与横向溢出由 Vitest 调真实 Edge 测量实际渲染，不限定媒体查询语法或 CSS 声明写法；抽屉 Escape 与减少动效在 jsdom 中检查。当前参考补丁、替代补丁均为 25 passed，基线为 16 failed / 9 passed。
+`verifier/run.sh` 先跑 17 个后端用例，再跑 8 个 Vitest 前端用例；总数为 25。其中导航三态、栅格 1/2/4、卡片 `[data-field]` 字段数 6/9/12、手机首图 `currentSrc` 为 320 宽、触控目标与横向溢出由 Vitest 调真实 Edge 测量实际渲染，不限定媒体查询语法或 CSS 声明写法；抽屉 Escape 与减少动效在 jsdom 中检查。每次前端验收默认通过页面脚本把 `/api/inspections` 请求延迟 1.2 秒（`STORECHECK_PROBE_DELAY_MS` 可覆盖），作为探针就绪等待的稳定性回归；探针会等待卡片字段、首图加载与弹层内容/动画完成，uvicorn 启动失败最多重试 3 次。当前参考补丁、替代补丁均为 25 passed，基线为 16 failed / 9 passed。
 
 ## 分支
 
@@ -58,4 +58,4 @@ DATABASE_URL=<测试库连接串> bash verifier/run.sh
 
 ## 冻结状态
 
-历次独立审查发现的高优先缺陷（离线依赖缺失、静态 CSS 触控断言、mobile-first 顶栏误杀、媒体查询静态语法解析、前端字段数与手机 currentSrc 漏断言）已修复并重新冻结，待下一轮独立 AI 审查；新增 3rem、padding-only、inline-style、min-height:0、mobile-first、range 语法与 rem 媒体查询合规回归补丁，以及固定 12 字段/前端固定 1080 图两个反例。订单 AC3 要求 verifier 由独立工程师设计复核，该人工签核仍在工作台人工复核交接中，未由 AI 冒充完成。未向平台提交 solution。
+历次独立审查发现的高优先缺陷（离线依赖缺失、静态 CSS 触控断言、mobile-first 顶栏误杀、媒体查询静态语法解析、前端字段数与手机 currentSrc 漏断言、浏览器探针加载竞态与启动稳定性）已修复并重新冻结，待下一轮独立 AI 审查；新增 3rem、padding-only、inline-style、min-height:0、mobile-first、range 语法与 rem 媒体查询合规回归补丁，以及固定 12 字段/前端固定 1080 图两个反例。订单 AC3 要求 verifier 由独立工程师设计复核，该人工签核仍在工作台人工复核交接中，未由 AI 冒充完成。未向平台提交 solution。

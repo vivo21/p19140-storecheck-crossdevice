@@ -1,7 +1,5 @@
-command: sha256sum -c MANIFEST.sha256
-command: sha256sum -c verifier/MANIFEST.sha256
-top_ok=595 top_bad=0 TOP_EXIT=0
-verifier_ok=8 verifier_bad=0 VERIFIER_EXIT=0
+top_exit=0 top_ok=599 top_bad=0
+verifier_exit=0 verifier_ok=8 verifier_bad=0
 --- MANIFEST.sha256 full output ---
 .gitattributes: OK
 .gitignore: OK
@@ -27,6 +25,10 @@ evidence/compliance/frontend-fixed-image-old.txt: OK
 evidence/compliance/mobile-first-browser.json: OK
 evidence/compliance/mobile-first-current.txt: OK
 evidence/compliance/mobile-first-old.txt: OK
+evidence/compliance/probe-race-after.json: OK
+evidence/compliance/probe-race-before.json: OK
+evidence/compliance/probe-race-regression.txt: OK
+evidence/compliance/probe-race-stress.txt: OK
 evidence/compliance/range-syntax-browser.json: OK
 evidence/compliance/range-syntax-current.txt: OK
 evidence/compliance/range-syntax-old.txt: OK
