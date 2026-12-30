@@ -12,7 +12,7 @@ ClawHunt 问题 19140（中标 bid 120768）的完整交付。题目取自“门
 | `migrations/001_storecheck.sql` | PostgreSQL 建表 SQL，Alembic 迁移直接执行此文件 |
 | `solution/adapt.patch` | 参考解补丁（应用后 27 源文件） |
 | `solution/alt.patch` | 第二正确实现补丁（DI 设备依赖 + 容器查询布局） |
-| `solution/evasions/` | 三类规避实现补丁 |
+| `solution/evasions/` | 三类规避实现补丁，另含固定渲染 12 字段与前端固定 1080 图片两个反例补丁 |
 | `solution/compliance/` | 48px 重命名、3rem、padding-only、inline-style、min-height:0、mobile-first、range 语法与 rem 媒体查询合规回归补丁 |
 | `scripts/seed.mjs` | 固定 `SEED=20261224` 的确定性生成器，生成 3 区域、18 门店、5 类、600 条记录 |
 | `verifier/` | 5 个测试模块、25 个用例：设备 7 + 图片 5 + 布局交互 8 + 回归 5 |
@@ -42,14 +42,14 @@ cd storecheck
 DATABASE_URL=<测试库连接串> bash verifier/run.sh
 ```
 
-`verifier/run.sh` 先跑 17 个后端用例，再跑 8 个 Vitest 前端用例；总数为 25。其中导航三态、栅格 1/2/4、触控目标与横向溢出由 Vitest 调真实 Edge 测量实际渲染，不限定媒体查询语法或 CSS 声明写法；抽屉 Escape 与减少动效在 jsdom 中检查。当前参考补丁、替代补丁均为 25 passed，基线为 16 failed / 9 passed。
+`verifier/run.sh` 先跑 17 个后端用例，再跑 8 个 Vitest 前端用例；总数为 25。其中导航三态、栅格 1/2/4、卡片 `[data-field]` 字段数 6/9/12、手机首图 `currentSrc` 为 320 宽、触控目标与横向溢出由 Vitest 调真实 Edge 测量实际渲染，不限定媒体查询语法或 CSS 声明写法；抽屉 Escape 与减少动效在 jsdom 中检查。当前参考补丁、替代补丁均为 25 passed，基线为 16 failed / 9 passed。
 
 ## 分支
 
 - `review-p19140`：公开审查主分支，含基线工程、补丁、证据；不推送 `main`。
 - `solution-ref`：参考实现，基于基线并合入 `solution/adapt.patch` 的内容。
 - `alt-ref`：第二正确实现，使用 FastAPI 依赖做设备检测、容器查询做三档布局。
-- `evade-1` / `evade-2` / `evade-3`：只隐藏字段、只认 UA、固定 1080 图片。
+- `evade-1` / `evade-2` / `evade-3`：只隐藏字段、只认 UA、固定 1080 图片；另有 `solution/evasions/fixed-fields.patch`、`frontend-fixed-image.patch` 两个前端反例。
 - `touch48-renamed`：48px 触控目标 + 重命名内部 DOM 钩子的合规变体；用于证明 verifier 不误杀不同正确实现。
 - `solution/compliance/range-syntax.patch`、`rem-media.patch`：现代 CSS range 语法与 rem 媒体查询的合规变体补丁，均在当前 verifier 下 25/25。
 - `solver-p19140`：仅含 `TASK.md`、初始 `storecheck/`、`migrations/`、`alembic.ini`、`scripts/seed.mjs` 与离线依赖 `offline/`；不含参考解、补丁、verifier 与证据，供做题者干净起跑。
@@ -58,4 +58,4 @@ DATABASE_URL=<测试库连接串> bash verifier/run.sh
 
 ## 冻结状态
 
-第 1、2、3 轮独立审查发现的高优先缺陷（离线依赖缺失、静态 CSS 触控断言、mobile-first 顶栏误杀、媒体查询静态语法解析）已修复并重新冻结，待第 4 轮独立 AI 审查；新增 3rem、padding-only、inline-style、min-height:0、mobile-first、range 语法与 rem 媒体查询合规回归补丁。订单 AC3 要求 verifier 由独立工程师设计复核，该人工签核仍在工作台人工复核交接中，未由 AI 冒充完成。未向平台提交 solution。
+历次独立审查发现的高优先缺陷（离线依赖缺失、静态 CSS 触控断言、mobile-first 顶栏误杀、媒体查询静态语法解析、前端字段数与手机 currentSrc 漏断言）已修复并重新冻结，待下一轮独立 AI 审查；新增 3rem、padding-only、inline-style、min-height:0、mobile-first、range 语法与 rem 媒体查询合规回归补丁，以及固定 12 字段/前端固定 1080 图两个反例。订单 AC3 要求 verifier 由独立工程师设计复核，该人工签核仍在工作台人工复核交接中，未由 AI 冒充完成。未向平台提交 solution。

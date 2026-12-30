@@ -72,7 +72,7 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 
 - 设备：`verifier/test_device.py:36`、`:45`、`:62`、`:73`、`:89`。
 - 图片：`verifier/test_media.py:19`、`:29`、`:58`、`:69`、`:84`。
-- 布局交互：`verifier/web/layout.test.tsx:160`、`:170`、`:190`、`:197`、`:212`，`interaction.test.tsx:95`。
+- 布局交互：`verifier/web/layout.test.tsx:162`、`:172`、`:192`、`:208`、`:223`，`interaction.test.tsx:95`。
 - 回归通过：`verifier/test_regression.py:21`、`:37`、`:49`、`:63`、`:78`。
 
 ## 4. 参考解与替代解
@@ -149,12 +149,12 @@ DATABASE_URL=... bash verifier/run.sh
 
 | 文件:行 | 测试名 |
 |---|---|
-| `layout.test.tsx:160` | 真实 Edge 375px：底部 tab 可见、顶栏/侧栏隐藏；DOM 底部 tab 有 3 个 `.nav-item` |
-| `layout.test.tsx:170` | 真实 Edge 768px：侧栏可见、顶栏/底部 tab 隐藏；DOM 侧栏有 3 个 `.nav-item` |
-| `layout.test.tsx:180` | 真实 Edge 1440px：顶栏可见、侧栏/底部 tab 隐藏；DOM 顶栏有 3 个 `.nav-item` |
-| `layout.test.tsx:190` | 真实 Edge `grid_columns`：手机 1、平板 2、桌面 4；不解析媒体查询文本 |
-| `layout.test.tsx:197` | 真实 Edge 三档 `scrollWidth`、`bodyScrollWidth` 均 ≤视口 |
-| `layout.test.tsx:212` | 真实 Edge 三档及登录/抽屉状态可视交互控件 bounding box 宽高均 ≥44px |
+| `layout.test.tsx:162` | 真实 Edge 375px：底部 tab 可见、顶栏/侧栏隐藏；DOM 底部 tab 有 3 个 `.nav-item` |
+| `layout.test.tsx:172` | 真实 Edge 768px：侧栏可见、顶栏/底部 tab 隐藏；DOM 侧栏有 3 个 `.nav-item` |
+| `layout.test.tsx:182` | 真实 Edge 1440px：顶栏可见、侧栏/底部 tab 隐藏；DOM 顶栏有 3 个 `.nav-item` |
+| `layout.test.tsx:192` | 真实 Edge `grid_columns` 1/2/4、`card_field_count` 6/9/12（按公开 `[data-field]`），手机首图 `currentSrc` 路径以 `/320.webp` 结尾 |
+| `layout.test.tsx:208` | 真实 Edge 三档 `scrollWidth`、`bodyScrollWidth` 均 ≤视口 |
+| `layout.test.tsx:223` | 真实 Edge 三档及登录/抽屉状态可视交互控件 bounding box 宽高均 ≥44px |
 | `interaction.test.tsx:81` | 点击卡片打开 `role=dialog` 抽屉，Escape 关闭 |
 | `interaction.test.tsx:95` | `.reduced-motion` 根节点标记与 CSS 规则 |
 
@@ -168,17 +168,19 @@ DATABASE_URL=... bash verifier/run.sh
 | 63 | `test_regression_statistics_match_seed_balances` | 600/18、区域 200×3、类别 120×5、状态 200×3 |
 | 78 | `test_regression_submit_inspection_persists_and_cleans_up` | 登录后提交 201，id=601，持久化并清理 |
 
-## 6. 三类规避
+## 6. 三类规避与两个前端反例
 
 命令同上，分别应用 `solution/evasions/*.patch` 到基线：
 
 | 规避补丁 | 做法 | 后端结果 | 前端结果 | 合计 | 拦截证据 |
 |---|---|---|---|---|---|
-| `css-only.patch` | 服务端仍下发 12 字段，仅试图由前端隐藏 | 4 failed / 13 passed | 8 passed | 21/25 | 设备 6/9/12 字段数断言失败（`test_device.py:36,45,62,73`） |
+| `css-only.patch` | 服务端仍下发 12 字段，仅试图由前端隐藏 | 4 failed / 13 passed | 1 failed / 7 passed | 20/25 | 设备 6/9/12 字段数断言失败（`test_device.py:36,45,62,73`）；前端 mobile 卡片 `[data-field]` 12 个而非 6 个 |
 | `ua-only.patch` | 只看 UA，忽略 Client Hints | 1 failed / 16 passed | 8 passed | 24/25 | Client Hint 优先失败（`test_device.py:62`） |
 | `fixed-image.patch` | 所有宽度固定返回 1080 文件 | 2 failed / 15 passed | 8 passed | 23/25 | 三宽解码与缺失回退失败（`test_media.py:19,84`） |
+| `fixed-fields.patch` | 前端固定渲染 12 字段，忽略 API 档位 | 17 passed | 1 failed / 7 passed | 24/25 | 手机/平板 `card_field_count` 应为 6/9，实际 12/12 |
+| `frontend-fixed-image.patch` | 前端固定加载 1080 图，忽略 Photo 元数据 | 17 passed | 1 failed / 7 passed | 24/25 | 手机首图 `currentSrc` 以 `/1080.webp` 结尾，应 `/320.webp` |
 
-原始输出（当前 verifier）：`evidence/compliance/evade-1.txt`、`evade-2.txt`、`evade-3.txt`；早期分文件快照在 `evidence/runs/evade-*-backend.txt` 与 `evade-*-web.txt`。三份规避补丁与参考补丁都经 `git apply --check` 验证可在基线上应用。
+原始输出（当前 verifier）：`evidence/compliance/evade-1.txt`、`evade-2.txt`、`evade-3.txt`、`fixed-fields-current.txt`、`frontend-fixed-image-current.txt`；两个反例在旧 verifier 下各前端 8/8（`fixed-fields-old.txt`、`frontend-fixed-image-old.txt`），当前 verifier 下各 1 failed / 7 passed。早期分文件快照在 `evidence/runs/evade-*-backend.txt` 与 `evade-*-web.txt`。五份补丁与参考补丁都经 `git apply --check` 验证可在基线上应用。
 
 ## 7. 真实浏览器与截图
 
@@ -208,7 +210,7 @@ DATABASE_URL=... storecheck/.venv/Scripts/python.exe scripts/capture_evidence.py
 - `migrations/001_storecheck.sql` 的 SHA-256：`48225977a238c79c2c7e591fbeb458a564b1c967feacebe51c7a61cc9aa4d9a3`。
 - 5 张源图 SHA-256 与字节数见 `evidence/media-source-sha256.txt`。
 - 源文件计数命令在 `evidence/source-count.txt` 与 `evidence/source-count-reference.txt`；基线 21，参考/替代 27。
-- `sha256sum -c MANIFEST.sha256` 与 `sha256sum -c verifier/MANIFEST.sha256` 的实跑结果：见 `evidence/runs/manifest-check.txt`（第 3 轮缺陷修复后为 587 项与 8 项，均 0 失败）。
+- `sha256sum -c MANIFEST.sha256` 与 `sha256sum -c verifier/MANIFEST.sha256` 的实跑结果：见 `evidence/runs/manifest-check.txt`（最新修复后为 595 项与 8 项，均 0 失败）。
 
 ## 9. 尚未完成的独立项
 
@@ -343,4 +345,28 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 | `range-syntax.patch` | `3 failed | 5 passed (8)` | 17+8 passed，exit 0 | 1440 顶栏、4 列；768 侧栏、2 列；375 底栏、1 列；under44=0 |
 | `rem-media.patch` | `3 failed | 5 passed (8)` | 17+8 passed，exit 0 | 1440 顶栏、4 列；768 侧栏、2 列；375 底栏、1 列；under44=0 |
 
-日志在 `evidence/compliance/`：`range-syntax-old.txt`、`range-syntax-current.txt`、`range-syntax-browser.json`、`rem-media-old.txt`、`rem-media-current.txt`、`rem-media-browser.json`。同一轮重跑了基线、参考/替代、6 个旧合规变体与三类规避（日志为当前 verifier 输出）：基线仍 16F/9P，参考/替代与 8 个合规变体各 17+8 passed，三类规避仍 21/25、24/25、23/25。所有当前浏览器 JSON 的 `profiles.*.nav` 与 `grid_columns` 均按真实渲染记录。
+日志在 `evidence/compliance/`：`range-syntax-old.txt`、`range-syntax-current.txt`、`range-syntax-browser.json`、`rem-media-old.txt`、`rem-media-current.txt`、`rem-media-browser.json`。同一轮重跑了基线、参考/替代、6 个旧合规变体与三类规避（日志为当时 verifier 输出）：基线仍 16F/9P，参考/替代与 8 个合规变体各 17+8 passed，三类规避当时为 21/25、24/25、23/25；最新字段断言后 css-only 变为 20/25，见 §15。所有当前浏览器 JSON 的 `profiles.*.nav` 与 `grid_columns` 均按真实渲染记录。
+
+## 15. 最新审查缺陷修复：前端字段数与手机 currentSrc 断言（当前 verifier）
+
+最新审查 `review.json`（`round=1`，受审 `94654acb80996c03e7de3994d152b296eab1e80c`）指出两项 high：verifier 未断言前端卡片的 6/9/12 字段数，且未断言手机 `currentSrc=320`；固定渲染 12 字段与固定加载 1080 图的实现仍 25/25 通过。
+
+修复：
+
+- `TASK.md` 公开稳定的字段计数契约：每张巡检卡片的每个字段块（含 `photo`）必须带 `data-field="<字段名>"` 属性，按 `[data-field]` 数量核对 6/9/12；手机首图 `currentSrc` URL path 以 `/320.webp` 结尾。参考解、替代解、3 类规避与 8 个合规变体均已在 `InspectionCard.tsx` 的字段块添加 `data-field={key}`。
+- `verifier/browser_probe.py` 的 `card_field_count` 改为 `card.querySelectorAll('[data-field]').length`；首图优先定位 `main [data-field="photo"] img`，读取真实 `currentSrc`。
+- `verifier/web/layout.test.tsx` 的布局用例（`layout.test.tsx:192`）并入 `profiles.mobile.card_field_count == 6`、`tablet == 9`、`desktop == 12`，以及手机 `first_image_src` 的 URL path 以 `/320.webp` 结尾。前端仍为 8 例、总数 25。
+- 新增两个反例补丁：`solution/evasions/fixed-fields.patch`（前端固定渲染 12 字段）与 `solution/evasions/frontend-fixed-image.patch`（前端固定加载 1080 图、移除 `srcSet/sizes`）。
+
+修复前后实际结果：
+
+| 被测树 | 旧 verifier（`94654ac` 的 `layout.test.tsx`） | 当前 verifier | 命中断言 |
+|---|---|---|---|
+| `fixed-fields.patch` | 后端 17 passed + 前端 8 passed | 后端 17 passed + 前端 1 failed / 7 passed | 手机 `card_field_count` 12 ≠ 6 |
+| `frontend-fixed-image.patch` | 后端 17 passed + 前端 8 passed | 后端 17 passed + 前端 1 failed / 7 passed | 手机 `currentSrc` 为 `/1080.webp`，应 `/320.webp` |
+| 参考解 / 替代解 / 8 个合规变体 | 各 25/25 | 各 17+8 passed | 字段数 6/9/12、手机首图 320.webp、其余断言全过 |
+| 基线 | 16F/9P | 16F/9P | 字段计数为 0、其余布局/触控失败 |
+| `css-only.patch` | 21/25 | 20/25（后端 4F/13P + 前端 1F/7P） | 新增命中前端 mobile 字段数 12 ≠ 6 |
+| `ua-only.patch` / `fixed-image.patch` | 24/25 / 23/25 | 24/25 / 23/25 | 原断言继续拦截 |
+
+日志在 `evidence/compliance/`：`fixed-fields-old.txt`、`fixed-fields-current.txt`、`fixed-fields-browser.json`、`frontend-fixed-image-old.txt`、`frontend-fixed-image-current.txt`、`frontend-fixed-image-browser.json`；当前矩阵日志为 `baseline.txt`、`reference.txt`、`alt.txt`、`evade-1/2/3.txt` 与各合规变体 `*-current.txt`。所有正确实现当前浏览器 JSON 的 `card_field_count` 为 6/9/12，手机 `first_image_src` 以 `/320.webp` 结尾。

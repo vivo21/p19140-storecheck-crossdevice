@@ -1,6 +1,6 @@
 command: sha256sum -c MANIFEST.sha256
 command: sha256sum -c verifier/MANIFEST.sha256
-top_ok=587 top_bad=0 TOP_EXIT=0
+top_ok=595 top_bad=0 TOP_EXIT=0
 verifier_ok=8 verifier_bad=0 VERIFIER_EXIT=0
 --- MANIFEST.sha256 full output ---
 .gitattributes: OK
@@ -18,6 +18,12 @@ evidence/compliance/baseline.txt: OK
 evidence/compliance/evade-1.txt: OK
 evidence/compliance/evade-2.txt: OK
 evidence/compliance/evade-3.txt: OK
+evidence/compliance/fixed-fields-browser.json: OK
+evidence/compliance/fixed-fields-current.txt: OK
+evidence/compliance/fixed-fields-old.txt: OK
+evidence/compliance/frontend-fixed-image-browser.json: OK
+evidence/compliance/frontend-fixed-image-current.txt: OK
+evidence/compliance/frontend-fixed-image-old.txt: OK
 evidence/compliance/mobile-first-browser.json: OK
 evidence/compliance/mobile-first-current.txt: OK
 evidence/compliance/mobile-first-old.txt: OK
@@ -509,7 +515,9 @@ solution/compliance/touch-min-height-zero.patch: OK
 solution/compliance/touch-padding-only.patch: OK
 solution/compliance/touch48-renamed.patch: OK
 solution/evasions/css-only.patch: OK
+solution/evasions/fixed-fields.patch: OK
 solution/evasions/fixed-image.patch: OK
+solution/evasions/frontend-fixed-image.patch: OK
 solution/evasions/ua-only.patch: OK
 storecheck/README.md: OK
 storecheck/alembic.ini: OK

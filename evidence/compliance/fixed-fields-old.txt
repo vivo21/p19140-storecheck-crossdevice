@@ -1,0 +1,12 @@
+
+ RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/worktrees/cf-fields/storecheck/web
+
+ ✓ tests/__verifier/interaction.test.tsx (2 tests) 232ms
+ ✓ tests/__verifier/layout.test.tsx (6 tests) 10868ms
+   ✓ 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏 10782ms
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  18:43:04
+   Duration  12.39s (transform 139ms, setup 241ms, collect 723ms, tests 11.10s, environment 1.18s, prepare 334ms)
+

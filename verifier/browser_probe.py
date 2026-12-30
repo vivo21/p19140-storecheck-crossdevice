@@ -62,7 +62,9 @@ MEASURE_JS = r"""
     const box = element.getBoundingClientRect();
     return box.width > 0 && box.height > 0;
   };
-  const cardImage = document.querySelector('main img');
+  const cardImage =
+    document.querySelector('main [data-field="photo"] img') ||
+    document.querySelector('main img');
   const card = cardImage ? cardImage.closest('button, [role="button"], a') : null;
   let grid = (card || cardImage) ? (card || cardImage).parentElement : null;
   let gridStyle = null;
@@ -107,7 +109,7 @@ MEASURE_JS = r"""
     grid_columns: gridStyle
       ? gridStyle.gridTemplateColumns.trim().split(/\s+/).filter((token) => token && token !== 'none').length
       : 0,
-    card_field_count: card ? card.querySelectorAll('.card-field,.card-photo').length : 0,
+    card_field_count: card ? card.querySelectorAll('[data-field]').length : 0,
     first_image_src: image ? image.currentSrc : null,
     interactive_count: boxes.length,
     min_width: boxes.length ? Math.min(...boxes.map((item) => item.width)) : null,
@@ -178,8 +180,8 @@ def main() -> None:
                     device_scale_factor=1,
                 )
                 page = context.new_page()
-                page.set_default_timeout(8000)
-                page.goto(base, wait_until="networkidle")
+                page.set_default_timeout(15000)
+                page.goto(base, wait_until="networkidle", timeout=20000)
                 page.wait_for_function(
                     "() => !!document.querySelector('main button')",
                     timeout=20000,

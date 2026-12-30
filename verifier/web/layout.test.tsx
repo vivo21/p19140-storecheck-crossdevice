@@ -20,6 +20,8 @@ interface BrowserProfile {
   body_scroll_width: number;
   nav: Record<string, NavState>;
   grid_columns: number;
+  card_field_count: number;
+  first_image_src: string | null;
   interactive_count: number;
   min_width: number | null;
   min_height: number | null;
@@ -187,11 +189,20 @@ describe("三档布局契约", () => {
     expect(topbar?.querySelectorAll(".nav-item").length).toBe(3);
   });
 
-  it("栅格列数：手机 1 列、平板 2 列、桌面 4 列", () => {
+  it("栅格、字段与手机图片：1/2/4 列、6/9/12 字段、手机 320 图", () => {
     const profiles = browserMetrics().profiles;
     expect(profiles.mobile?.grid_columns, "mobile").toBe(1);
     expect(profiles.tablet?.grid_columns, "tablet").toBe(2);
     expect(profiles.desktop?.grid_columns, "desktop").toBe(4);
+    expect(profiles.mobile?.card_field_count, "mobile 卡片字段数").toBe(6);
+    expect(profiles.tablet?.card_field_count, "tablet 卡片字段数").toBe(9);
+    expect(profiles.desktop?.card_field_count, "desktop 卡片字段数").toBe(12);
+    const mobileImage = profiles.mobile?.first_image_src;
+    expect(mobileImage, "手机首图 currentSrc").toBeTruthy();
+    const mobilePath = new URL(mobileImage as string, "http://localhost").pathname;
+    expect(mobilePath.endsWith("/320.webp"), `手机首图应选 320 宽 WebP，实际 ${mobilePath}`).toBe(
+      true,
+    );
   });
 
   it(

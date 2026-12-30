@@ -112,15 +112,16 @@
 
 ### 残留风险
 
-jsdom 不做真实排版，所以导航三态、栅格 1/2/4、触控目标与横向溢出直接由同一 Vitest 工程调用真实 Edge 测量实渲染边界（导航看 `checkVisibility` 与 bounding box，栅格取承载卡片的 grid 计算列数）；抽屉与减少动效在 jsdom 中检查。媒体查询语法不限，range 语法、rem/em 与 `@container` 等等价写法均由浏览器实际计算。浏览器地址栏、系统字体差异可能让换行略有不同，因此主布局证据不依赖逐像素的固定截图；以滚动宽度、列数与控件边界为准。
+jsdom 不做真实排版，所以导航三态、栅格 1/2/4、卡片 `[data-field]` 字段数 6/9/12、手机首图 `currentSrc` 320 宽、触控目标与横向溢出直接由同一 Vitest 工程调用真实 Edge 测量实渲染边界（导航看 `checkVisibility` 与 bounding box，栅格取承载卡片的 grid 计算列数）；抽屉与减少动效在 jsdom 中检查。媒体查询语法不限，range 语法、rem/em 与 `@container` 等等价写法均由浏览器实际计算。浏览器地址栏、系统字体差异可能让换行略有不同，因此主布局证据不依赖逐像素的固定截图；以滚动宽度、列数与控件边界为准。
 
 ## 收束
 
 - 参考解：`solution/adapt.patch`，应用后 27 个应用源文件，25/25 通过。
 - 替代解：`solution/alt.patch`，DI + 容器查询，25/25 通过；10 组请求 × 3 档响应 30/30 逐字段相等。
-- 规避：CSS-only 字段隐藏 21/25；只认 UA 24/25；固定 1080 图片 23/25。
+- 规避：CSS-only 字段隐藏 20/25（后端 4 败 + 前端字段数 1 败）；只认 UA 24/25；固定 1080 图片 23/25。
 - 基线：16 failed / 9 passed，符合 5/5/6 的失败分布与 5 条回归全过。
 - 验证器泛化回归：48px 且重命名内部类名/testid 的合规变体 25/25；旧 verifier 对同一 48px 实现误报 1 项（`touch48-old-verifier.txt`），改为解析 CSS 变量数值与可访问契约后通过。
 - 离线复验：仅用 `offline/wheels` 与 `offline/npm-cache` 完成安装、构建并复跑全部矩阵；证据在 `evidence/offline/`。
 - 触控/布局泛化：3rem、padding-only、inline-style、min-height:0、mobile-first 五个合规变体均 25/25；旧静态断言分别误报 3rem 与 mobile-first，新版本改测真实 Edge 并完整合并视口 cascade。
 - 媒体查询语法泛化：range 语法与 rem 媒体查询两个合规变体均 25/25；旧静态解析器只识别 px 型 `min-width:`/`max-width:`，对两者各误报 3 个前端用例；新版本改用真实 Edge 的导航可见性与栅格列数，不再解析媒体查询文本。
+- 字段/图片断言回归：前端固定渲染 12 字段与前端固定加载 1080 图两个反例，在旧 verifier 下各前端 8/8 通过，当前 verifier 下各 1 failed/7 passed（分别命中卡片字段数与手机 currentSrc 断言）；参考、替代与 8 个合规变体仍 25/25。

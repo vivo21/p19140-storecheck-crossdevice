@@ -625,7 +625,7 @@ index 727f15d..b15009e 100644
    );
 diff --git a/storecheck/web/src/components/InspectionCard.tsx b/storecheck/web/src/components/InspectionCard.tsx
 new file mode 100644
-index 0000000..90ba710
+index 0000000..1463807
 --- /dev/null
 +++ b/storecheck/web/src/components/InspectionCard.tsx
 @@ -0,0 +1,110 @@
@@ -711,7 +711,7 @@ index 0000000..90ba710
 +      <span className="card-fields">
 +        {fieldNames.map((key) =>
 +          key === "photo" ? (
-+            <span className="card-photo" key={key}>
++            <span className="card-photo" key={key} data-field={key}>
 +              {isPhoto(photo) ? (
 +                <img
 +                  src={photo.url}
@@ -729,7 +729,7 @@ index 0000000..90ba710
 +              )}
 +            </span>
 +          ) : (
-+            <span className="card-field" key={key}>
++            <span className="card-field" key={key} data-field={key}>
 +              <small>{FIELD_LABELS[key] ?? key}</small>
 +              <b>{displayValue(key, inspection[key])}</b>
 +            </span>
