@@ -80,7 +80,7 @@ export default function InspectionCard({ inspection, fieldNames, onOpen }: Props
       <span className="card-fields">
         {fieldNames.map((key) =>
           key === "photo" ? (
-            <span className="card-photo" key={key}>
+            <span className="card-photo" key={key} data-field={key}>
               {isPhoto(photo) ? (
                 <img
                   src={photo.url}
@@ -98,7 +98,7 @@ export default function InspectionCard({ inspection, fieldNames, onOpen }: Props
               )}
             </span>
           ) : (
-            <span className="card-field" key={key}>
+            <span className="card-field" key={key} data-field={key}>
               <small>{FIELD_LABELS[key] ?? key}</small>
               <b>{displayValue(key, inspection[key])}</b>
             </span>
