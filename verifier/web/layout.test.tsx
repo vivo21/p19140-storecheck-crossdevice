@@ -1,26 +1,15 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import postcss, { Rule } from "postcss";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "@app/App";
 
 const WEB_ROOT = process.env.STORECHECK_WEB_ROOT || process.cwd();
-const cssText = readFileSync(path.join(WEB_ROOT, "src", "styles.css"), "utf8");
-const cssRoot = postcss.parse(cssText);
 
-const allRules: Rule[] = [];
-cssRoot.walkRules((rule) => {
-  allRules.push(rule);
-});
-
-const cssVars: Record<string, string> = {};
-for (const rule of allRules) {
-  if (!rule.selector.includes(":root")) continue;
-  rule.walkDecls((decl) => {
-    if (decl.prop.startsWith("--")) cssVars[decl.prop] = decl.value.trim();
-  });
+interface NavState {
+  exists: boolean;
+  display: string | null;
+  visible: boolean;
 }
 
 interface BrowserProfile {
@@ -29,6 +18,8 @@ interface BrowserProfile {
   inner_width: number;
   scroll_width: number;
   body_scroll_width: number;
+  nav: Record<string, NavState>;
+  grid_columns: number;
   interactive_count: number;
   min_width: number | null;
   min_height: number | null;
@@ -140,114 +131,10 @@ function mockFetch() {
   });
 }
 
-function selectorList(rule: Rule): string[] {
-  const withSelectors = rule as Rule & { selectors?: string[] };
-  return withSelectors.selectors ?? rule.selector.split(",");
-}
-
-function ruleMatches(rule: Rule, element: Element): boolean {
-  for (const selector of selectorList(rule)) {
-    try {
-      if (element.matches(selector.trim())) return true;
-    } catch {
-      // Pseudo-elements or selectors jsdom cannot evaluate cannot style this check.
-    }
-  }
-  return false;
-}
-
-function resolveVars(input: string): string {
-  let value = input.trim();
-  for (let index = 0; index < 6; index += 1) {
-    let replaced = false;
-    value = value.replace(
-      /var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)/g,
-      (_whole, name: string, fallback: string | undefined) => {
-        replaced = true;
-        return cssVars[name] ?? fallback ?? "";
-      },
-    );
-    if (!replaced || !value.includes("var(")) break;
-  }
-  return value.trim();
-}
-
-function atRuleApplies(params: string, width: number): boolean {
-  const normalized = params.replace(/\s+/g, " ");
-  const minimums = [...normalized.matchAll(/min-width:\s*([0-9.]+)px/g)].map((match) =>
-    Number(match[1]),
-  );
-  const maximums = [...normalized.matchAll(/max-width:\s*([0-9.]+)px/g)].map((match) =>
-    Number(match[1]),
-  );
-  if (!minimums.length && !maximums.length) return false;
-  return minimums.every((value) => width >= value) && maximums.every((value) => width <= value);
-}
-
-function valueAtWidth(element: Element, width: number, property: string): string | undefined {
-  let value: string | undefined;
-  const applyRule = (rule: Rule) => {
-    if (!ruleMatches(rule, element)) return;
-    rule.walkDecls(property, (decl) => {
-      value = decl.value;
-    });
-  };
-  for (const node of cssRoot.nodes) {
-    if (node.type === "rule") {
-      applyRule(node);
-    } else if (
-      node.type === "atrule" &&
-      (node.name === "media" || node.name === "container") &&
-      atRuleApplies(node.params, width)
-    ) {
-      node.walkRules((rule) => applyRule(rule));
-    }
-  }
-  return value === undefined ? undefined : resolveVars(value).toLowerCase();
-}
-
-function columnCount(value: string | undefined): number | null {
-  if (!value) return null;
-  const normalized = value.toLowerCase().trim();
-  const repeated = normalized.match(/^repeat\(\s*(\d+)\s*,/);
-  if (repeated) return Number(repeated[1]);
-  let depth = 0;
-  let count = 0;
-  let token = false;
-  for (const char of normalized) {
-    if (char === "(") depth += 1;
-    if (char === ")") depth -= 1;
-    if (/\s/.test(char) && depth === 0) {
-      if (token) count += 1;
-      token = false;
-    } else {
-      token = true;
-    }
-  }
-  if (token) count += 1;
-  return count;
-}
-
 function findCard(): HTMLElement | undefined {
   return screen
     .getAllByRole("button")
     .find((button) => (button.textContent ?? "").includes("云帆社区店"));
-}
-
-function findGridAncestor(card: Element): Element | null {
-  let current = card.parentElement;
-  while (current) {
-    for (const rule of allRules) {
-      if (!ruleMatches(rule, current)) continue;
-      let declared = false;
-      rule.walkDecls("grid-template-columns", () => {
-        declared = true;
-      });
-      if (declared) return current;
-    }
-    current = current.parentElement;
-  }
-  return null;
 }
 
 async function renderReady() {
@@ -272,48 +159,39 @@ afterEach(() => {
 describe("三档布局契约", () => {
   it("手机底栏：375px 断点显示底部 tab，隐藏顶栏", async () => {
     const { container } = await renderReady();
+    const nav = browserMetrics().profiles.mobile.nav;
+    expect(nav["bottom-tabs"]?.visible, "375px 底部 tab 应可见").toBe(true);
+    expect(nav["topbar"]?.visible, "375px 顶栏应隐藏").toBe(false);
+    expect(nav["sidebar"]?.visible, "375px 侧栏应隐藏").toBe(false);
     const bottom = container.querySelector('[data-nav="bottom-tabs"]');
-    expect(bottom).not.toBeNull();
-    const bottomDisplay = valueAtWidth(bottom as Element, 375, "display");
-    expect(bottomDisplay, "375px 底部 tab 应可见").toBeTruthy();
-    expect(bottomDisplay).not.toBe("none");
-    const topbar = container.querySelector('[data-nav="topbar"]');
-    if (topbar) expect(valueAtWidth(topbar, 375, "display")).toBe("none");
-    const sidebar = container.querySelector('[data-nav="sidebar"]');
-    if (sidebar) expect(valueAtWidth(sidebar, 375, "display")).toBe("none");
+    expect(bottom?.querySelectorAll(".nav-item").length).toBe(3);
   });
 
   it("平板侧栏：768–1199px 显示侧栏并隐藏顶栏", async () => {
     const { container } = await renderReady();
+    const nav = browserMetrics().profiles.tablet.nav;
+    expect(nav["sidebar"]?.visible, "768px 侧栏应可见").toBe(true);
+    expect(nav["topbar"]?.visible, "768px 顶栏应隐藏").toBe(false);
+    expect(nav["bottom-tabs"]?.visible, "768px 底部 tab 应隐藏").toBe(false);
     const sidebar = container.querySelector('[data-nav="sidebar"]');
-    expect(sidebar).not.toBeNull();
-    const sidebarDisplay = valueAtWidth(sidebar as Element, 768, "display");
-    expect(sidebarDisplay, "768px 侧栏应可见").toBeTruthy();
-    expect(sidebarDisplay).not.toBe("none");
-    const topbar = container.querySelector('[data-nav="topbar"]');
-    if (topbar) expect(valueAtWidth(topbar, 768, "display")).toBe("none");
-    const bottom = container.querySelector('[data-nav="bottom-tabs"]');
-    if (bottom) expect(valueAtWidth(bottom, 768, "display")).toBe("none");
+    expect(sidebar?.querySelectorAll(".nav-item").length).toBe(3);
   });
 
   it("桌面顶栏：1440px 顶栏可见并保留三个入口", async () => {
     const { container } = await renderReady();
+    const nav = browserMetrics().profiles.desktop.nav;
+    expect(nav["topbar"]?.visible, "1440px 顶栏应可见").toBe(true);
+    expect(nav["sidebar"]?.visible, "1440px 侧栏应隐藏").toBe(false);
+    expect(nav["bottom-tabs"]?.visible, "1440px 底部 tab 应隐藏").toBe(false);
     const topbar = container.querySelector('[data-nav="topbar"]');
-    expect(topbar).not.toBeNull();
-    const topbarDisplay = valueAtWidth(topbar as Element, 1440, "display");
-    expect(topbarDisplay, "1440px 顶栏应可见").toBeTruthy();
-    expect(topbarDisplay).not.toBe("none");
     expect(topbar?.querySelectorAll(".nav-item").length).toBe(3);
   });
 
-  it("栅格列数：手机 1 列、平板 2 列、桌面 4 列", async () => {
-    await renderReady();
-    const card = findCard() as Element;
-    const grid = findGridAncestor(card);
-    expect(grid, "未找到承载巡检卡片的栅格容器").not.toBeNull();
-    expect(columnCount(valueAtWidth(grid as Element, 375, "grid-template-columns"))).toBe(1);
-    expect(columnCount(valueAtWidth(grid as Element, 768, "grid-template-columns"))).toBe(2);
-    expect(columnCount(valueAtWidth(grid as Element, 1440, "grid-template-columns"))).toBe(4);
+  it("栅格列数：手机 1 列、平板 2 列、桌面 4 列", () => {
+    const profiles = browserMetrics().profiles;
+    expect(profiles.mobile?.grid_columns, "mobile").toBe(1);
+    expect(profiles.tablet?.grid_columns, "tablet").toBe(2);
+    expect(profiles.desktop?.grid_columns, "desktop").toBe(4);
   });
 
   it(

@@ -72,7 +72,7 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 
 - 设备：`verifier/test_device.py:36`、`:45`、`:62`、`:73`、`:89`。
 - 图片：`verifier/test_media.py:19`、`:29`、`:58`、`:69`、`:84`。
-- 布局交互：`verifier/web/layout.test.tsx:273`、`:286`、`:309`、`:319`、`:334`，`interaction.test.tsx:95`。
+- 布局交互：`verifier/web/layout.test.tsx:160`、`:170`、`:190`、`:197`、`:212`，`interaction.test.tsx:95`。
 - 回归通过：`verifier/test_regression.py:21`、`:37`、`:49`、`:63`、`:78`。
 
 ## 4. 参考解与替代解
@@ -149,12 +149,12 @@ DATABASE_URL=... bash verifier/run.sh
 
 | 文件:行 | 测试名 |
 |---|---|
-| `layout.test.tsx:273` | 375px 按 375px 完整 cascade 计算：底部 tab 可见（display 非 none，不限定 flex），顶栏/侧栏隐藏 |
-| `layout.test.tsx:286` | 768px 完整 cascade：侧栏可见（display 非 none，不限定 flex），顶栏/底部 tab 隐藏 |
-| `layout.test.tsx:299` | 1440px 完整 cascade：顶栏可见（display 非 none，不限定 flex）且三个 `.nav-item` |
-| `layout.test.tsx:309` | 从巡检卡片祖先定位栅格，按 375/768/1440 的完整 cascade 判断 1/2/4 列 |
-| `layout.test.tsx:319` | 真实 Edge 三档 `scrollWidth`、`bodyScrollWidth` 均 ≤视口 |
-| `layout.test.tsx:334` | 真实 Edge 三档及登录/抽屉状态可视交互控件 bounding box 宽高均 ≥44px |
+| `layout.test.tsx:160` | 真实 Edge 375px：底部 tab 可见、顶栏/侧栏隐藏；DOM 底部 tab 有 3 个 `.nav-item` |
+| `layout.test.tsx:170` | 真实 Edge 768px：侧栏可见、顶栏/底部 tab 隐藏；DOM 侧栏有 3 个 `.nav-item` |
+| `layout.test.tsx:180` | 真实 Edge 1440px：顶栏可见、侧栏/底部 tab 隐藏；DOM 顶栏有 3 个 `.nav-item` |
+| `layout.test.tsx:190` | 真实 Edge `grid_columns`：手机 1、平板 2、桌面 4；不解析媒体查询文本 |
+| `layout.test.tsx:197` | 真实 Edge 三档 `scrollWidth`、`bodyScrollWidth` 均 ≤视口 |
+| `layout.test.tsx:212` | 真实 Edge 三档及登录/抽屉状态可视交互控件 bounding box 宽高均 ≥44px |
 | `interaction.test.tsx:81` | 点击卡片打开 `role=dialog` 抽屉，Escape 关闭 |
 | `interaction.test.tsx:95` | `.reduced-motion` 根节点标记与 CSS 规则 |
 
@@ -208,7 +208,7 @@ DATABASE_URL=... storecheck/.venv/Scripts/python.exe scripts/capture_evidence.py
 - `migrations/001_storecheck.sql` 的 SHA-256：`48225977a238c79c2c7e591fbeb458a564b1c967feacebe51c7a61cc9aa4d9a3`。
 - 5 张源图 SHA-256 与字节数见 `evidence/media-source-sha256.txt`。
 - 源文件计数命令在 `evidence/source-count.txt` 与 `evidence/source-count-reference.txt`；基线 21，参考/替代 27。
-- `sha256sum -c MANIFEST.sha256` 与 `sha256sum -c verifier/MANIFEST.sha256` 的实跑结果：见 `evidence/runs/manifest-check.txt`（第 3 轮修复后为 579 项与 8 项，均 0 失败）。
+- `sha256sum -c MANIFEST.sha256` 与 `sha256sum -c verifier/MANIFEST.sha256` 的实跑结果：见 `evidence/runs/manifest-check.txt`（第 3 轮缺陷修复后为 587 项与 8 项，均 0 失败）。
 
 ## 9. 尚未完成的独立项
 
@@ -296,9 +296,9 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 
 基线仍为 16F/9P，参考解与替代解仍各 25/25，三类规避仍分别 21/25、24/25、23/25（`evidence/offline/` 全套日志）；没有因放宽断言而放过不完整实现。
 
-§11–§12 的 `evidence/offline/` 是第 2 轮提交 `dcbf46b` 当时 verifier 的快照；第 3 轮把触控/溢出改为真实 Edge、导航/栅格改为完整 cascade 后，已在 §13 与 `evidence/compliance/` 重新复跑全部矩阵，结论一致。
+§11–§12 的 `evidence/offline/` 是第 2 轮提交 `dcbf46b` 当时 verifier 的快照；此后把触控/溢出改为真实 Edge、导航/栅格改为完整 cascade（§13），再改为真实 Edge 计算值（§14），并都重新复跑全部矩阵。
 
-## 13. 第 2 轮缺陷修复：静态 CSS 断言改为真实渲染/按视口 cascade（当前 verifier）
+## 13. 第 2 轮缺陷修复：静态 CSS 断言改为真实渲染/按视口 cascade（历史快照，导航/栅格已被 §14 取代）
 
 第 2 轮审查提交为 `dcbf46b`，指出两项 high 误杀：触控断言只解析基础规则的 `px`，误杀 `3rem`/padding/inline/`min-height` 重置；桌面导航要求基础 `.topbar` 必须 `display:flex`，误杀 mobile-first。
 
@@ -322,6 +322,25 @@ DATABASE_URL=postgresql+psycopg://postgres:<password>@127.0.0.1:5433/storecheck_
 
 日志在 `evidence/compliance/`：每个变体有 `*-old.txt`、`*-current.txt`、`*-browser.json`；`baseline.txt`、`reference.txt`、`alt.txt`、`evade-1/2/3.txt` 为当前新 verifier 结果。新 verifier 下基线仍 16F/9P，参考/替代各 25/25，规避仍 21/25、24/25、23/25；因此放宽写法未放过真实不足 44px 的实现。
 
-8 个前端用例的分布：手机/平板/桌面导航、栅格为 jsdom + 按视口 cascade；无横向溢出、触控目标为真实 Edge；抽屉 Escape、减少动效为 jsdom。仍为 5 个测试模块、25 个用例。
+8 个前端用例的分布（第 2 轮快照）：手机/平板/桌面导航、栅格为 jsdom + 按视口 cascade；无横向溢出、触控目标为真实 Edge；抽屉 Escape、减少动效为 jsdom。仍为 5 个测试模块、25 个用例。第 3 轮已把导航/栅格改为真实 Edge 的 `nav` 可见性与 `grid_columns`，见 §14。
 
 触控探针在 375px 还实际打开「店长登录」与巡检详情抽屉，再测其中控件；参考解、替代解和全部 6 个合规变体的 `profiles.*.under44`、`states.login.under44`、`states.drawer.under44` 均为空（见 `evidence/compliance/*-browser.json`）。基线在该探针下仍因 375/768 横向溢出与小于 44px 的控件失败，说明真实浏览器断言没有放过不完整实现。
+
+## 14. 第 3 轮缺陷修复：导航/栅格改为真实 Edge 计算值（当前 verifier）
+
+第 3 轮审查提交为 `1eb3d9d`，指出导航/栅格 verifier 仍只识别旧式 `min-width:`/`max-width:` 媒体查询；仅将三条媒体查询改为等价的现代 range 语法（`width <= 767px`、`width >= 768px` 且 `width <= 1199px`、`width >= 1200px`）后，真实 Edge 三档行为全对，但旧 verifier 出现 3 个前端失败（375 底部 tab、768 侧栏、375 栅格）。
+
+修复：
+
+- `verifier/browser_probe.py` 的 `MEASURE_JS` 对 `[data-nav="..."]` 记录 `exists`/`display`/`visible`（`element.checkVisibility` 与 bounding box），并从巡检卡片沿祖先查找承载卡片的 grid，输出真实 `grid_columns`；可视控件同样用 `checkVisibility` 与 bounding box 过滤。移动端登录/抽屉改用 `.nav-item` 的可访问文案（账户、巡检）、`main button` 文案（店长登录）与卡片图片定位，不再依赖导航按钮顺序或 `main button.first`。
+- `verifier/web/layout.test.tsx` 的导航三态与栅格两例改为消费真实 Edge 的 `profiles[*].nav` / `profiles[*].grid_columns`，不再解析 CSS 文本；旧的 `valueAtWidth()`/`atRuleApplies()`/`columnCount()` 静态解析已从断言中移除。前端仍为 8 例、总数 25。
+- 合规补丁：`solution/compliance/range-syntax.patch`（三条媒体查询改为 `width <= 767px`、`width >= 768px` and `width <= 1199px`、`width >= 1200px`）与 `solution/compliance/rem-media.patch`（`47.9375rem`、`48rem`、`74.9375rem`、`75rem` 等价写法）。两者 `git apply --check` 通过。
+
+修复前后实际结果：
+
+| 合规变体 | 旧 verifier（`1eb3d9d` 的 `layout.test.tsx`，仅前端） | 当前 verifier 25 例 | 真实 Edge 三档导航 / 栅格 / under44 |
+|---|---|---|---|
+| `range-syntax.patch` | `3 failed | 5 passed (8)` | 17+8 passed，exit 0 | 1440 顶栏、4 列；768 侧栏、2 列；375 底栏、1 列；under44=0 |
+| `rem-media.patch` | `3 failed | 5 passed (8)` | 17+8 passed，exit 0 | 1440 顶栏、4 列；768 侧栏、2 列；375 底栏、1 列；under44=0 |
+
+日志在 `evidence/compliance/`：`range-syntax-old.txt`、`range-syntax-current.txt`、`range-syntax-browser.json`、`rem-media-old.txt`、`rem-media-current.txt`、`rem-media-browser.json`。同一轮重跑了基线、参考/替代、6 个旧合规变体与三类规避（日志为当前 verifier 输出）：基线仍 16F/9P，参考/替代与 8 个合规变体各 17+8 passed，三类规避仍 21/25、24/25、23/25。所有当前浏览器 JSON 的 `profiles.*.nav` 与 `grid_columns` 均按真实渲染记录。

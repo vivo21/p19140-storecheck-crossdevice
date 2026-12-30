@@ -1,0 +1,69 @@
+
+ RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/worktrees/r4-range-syntax/storecheck/web
+
+ ✓ tests/__verifier/interaction.test.tsx (2 tests) 327ms
+ ❯ tests/__verifier/layout.test.tsx (6 tests | 3 failed) 5502ms
+   × 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏 201ms
+     → expected 'none' not to be 'none' // Object.is equality
+   × 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏 51ms
+     → expected 'none' not to be 'none' // Object.is equality
+   × 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列 49ms
+     → expected 4 to be 1 // Object.is equality
+   ✓ 三档布局契约 > 无横向溢出：真实 Edge 三档 scrollWidth 不超过视口 5152ms
+
+node.exe : ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+所在位置 行:17 字符: 10
++   $out = & "$nodeDir\node.exe" "node_modules\vitest\vitest.mjs" run t ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
+AssertionError: expected 'none' not to be 'none' // Object.is equality
+ ❯ tests/__verifier/layout.test.tsx:279:31
+    277|     const bottomDisplay = valueAtWidth(bottom as Element, 375, "displa…
+    278|     expect(bottomDisplay, "375px 底部 tab 应可见").toBeTruthy();
+    279|     expect(bottomDisplay).not.toBe("none");
+       |                               ^
+    280|     const topbar = container.querySelector('[data-nav="topbar"]');
+    281|     if (topbar) expect(valueAtWidth(topbar, 375, "display")).toBe("non…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+AssertionError: expected 'none' not to be 'none' // Object.is equality
+ ❯ tests/__verifier/layout.test.tsx:292:32
+    290|     const sidebarDisplay = valueAtWidth(sidebar as Element, 768, "disp…
+    291|     expect(sidebarDisplay, "768px 侧栏应可见").toBeTruthy();
+    292|     expect(sidebarDisplay).not.toBe("none");
+       |                                ^
+    293|     const topbar = container.querySelector('[data-nav="topbar"]');
+    294|     if (topbar) expect(valueAtWidth(topbar, 768, "display")).toBe("non…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
+AssertionError: expected 4 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 4
+
+ ❯ tests/__verifier/layout.test.tsx:314:86
+    312|     const grid = findGridAncestor(card);
+    313|     expect(grid, "未找到承载巡检卡片的栅格容器").not.toBeNull();
+    314|     expect(columnCount(valueAtWidth(grid as Element, 375, "grid-templa…
+       |                                                                                      ^
+    315|     expect(columnCount(valueAtWidth(grid as Element, 768, "grid-templa…
+    316|     expect(columnCount(valueAtWidth(grid as Element, 1440, "grid-templ…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  3 failed | 5 passed (8)
+   Start at  17:00:17
+   Duration  7.06s (transform 174ms, setup 274ms, collect 631ms, tests 5.83s, environment 1.40s, prepare 251ms)
+

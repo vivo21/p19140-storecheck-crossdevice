@@ -112,7 +112,7 @@
 
 ### 残留风险
 
-jsdom 不做真实排版，所以导航三态与栅格按视口完整合并基础规则与断点规则，抽屉与减少动效在 jsdom 中检查；触控目标与横向溢出直接由同一 Vitest 工程调用真实 Edge 测量实渲染边界。浏览器地址栏、系统字体差异可能让换行略有不同，因此主布局证据不依赖逐像素的固定截图；以滚动宽度、列数与控件边界为准。
+jsdom 不做真实排版，所以导航三态、栅格 1/2/4、触控目标与横向溢出直接由同一 Vitest 工程调用真实 Edge 测量实渲染边界（导航看 `checkVisibility` 与 bounding box，栅格取承载卡片的 grid 计算列数）；抽屉与减少动效在 jsdom 中检查。媒体查询语法不限，range 语法、rem/em 与 `@container` 等等价写法均由浏览器实际计算。浏览器地址栏、系统字体差异可能让换行略有不同，因此主布局证据不依赖逐像素的固定截图；以滚动宽度、列数与控件边界为准。
 
 ## 收束
 
@@ -123,3 +123,4 @@ jsdom 不做真实排版，所以导航三态与栅格按视口完整合并基�
 - 验证器泛化回归：48px 且重命名内部类名/testid 的合规变体 25/25；旧 verifier 对同一 48px 实现误报 1 项（`touch48-old-verifier.txt`），改为解析 CSS 变量数值与可访问契约后通过。
 - 离线复验：仅用 `offline/wheels` 与 `offline/npm-cache` 完成安装、构建并复跑全部矩阵；证据在 `evidence/offline/`。
 - 触控/布局泛化：3rem、padding-only、inline-style、min-height:0、mobile-first 五个合规变体均 25/25；旧静态断言分别误报 3rem 与 mobile-first，新版本改测真实 Edge 并完整合并视口 cascade。
+- 媒体查询语法泛化：range 语法与 rem 媒体查询两个合规变体均 25/25；旧静态解析器只识别 px 型 `min-width:`/`max-width:`，对两者各误报 3 个前端用例；新版本改用真实 Edge 的导航可见性与栅格列数，不再解析媒体查询文本。

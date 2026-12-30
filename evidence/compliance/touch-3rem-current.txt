@@ -1,5 +1,5 @@
 bash.exe : INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
-所在位置 行:12 字符: 10
+所在位置 行:20 字符: 10
 +   $out = & 'C:\Program Files\Git\bin\bash.exe' -lc $bashCmd 2>&1 | Ou ...
 +          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (INFO  [alembic....PostgresqlImpl.:String) [], RemoteException
@@ -14,7 +14,7 @@ INFO  [alembic.runtime.migration] Will assume transactional DDL.
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-17 passed, 1 warning in 0.31s
+17 passed, 1 warning in 0.35s
 === frontend verifier: 8 cases ===
 === build frontend for browser assertions ===
 
@@ -29,21 +29,21 @@ computing gzip size...
 dist/index.html                   0.46 kB │ gzip:  0.33 kB
 dist/assets/index-k4OuCkNt.css    8.31 kB │ gzip:  2.48 kB
 dist/assets/index-CJWo8Bbt.js   154.43 kB │ gzip: 50.01 kB
-✓ built in 645ms
+✓ built in 702ms
 
  RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/worktrees/r3-touch-3rem/storecheck/web
 
- ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
  ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
- ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
  ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏 5424ms
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
  ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：1440px 顶栏可见并保留三个入口
  ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
- ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：真实 Edge 三档 scrollWidth 不超过视口 5086ms
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：真实 Edge 三档 scrollWidth 不超过视口
  ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：真实 Edge 三档可视控件宽高均不低于 44px
 
  Test Files  2 passed (2)
       Tests  8 passed (8)
-   Start at  06:15:24
-   Duration  7.06s (transform 160ms, setup 263ms, collect 609ms, tests 5.77s, environment 1.47s, prepare 227ms)
+   Start at  16:57:06
+   Duration  7.02s (transform 150ms, setup 267ms, collect 588ms, tests 5.81s, environment 1.34s, prepare 268ms)
 

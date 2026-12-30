@@ -1,7 +1,7 @@
 bash.exe : INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
-所在位置 行:6 字符: 8
-+ $out = & 'C:\Program Files\Git\bin\bash.exe' -lc $cmd 2>&1 | Out-Stri ...
-+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+所在位置 行:28 字符: 8
++ $out = & 'C:\Program Files\Git\bin\bash.exe' -lc $bashCmd 2>&1 | Out- ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (INFO  [alembic....PostgresqlImpl.:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
@@ -11,7 +11,7 @@ FF.FF.FFFFFF.....                                                        [100%]
 ================================== FAILURES ===================================
 _______________ test_mobile_user_agent_returns_lite_six_fields ________________
 
-client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+client = <starlette.testclient.TestClient object at 0x000002117F10A7B0>
 
     def test_mobile_user_agent_returns_lite_six_fields(client):
         _, payload = _page(client, MOBILE_UA)
@@ -24,7 +24,7 @@ E         + mobile
 test_device.py:38: AssertionError
 _____________ test_tablet_user_agent_returns_standard_nine_fields _____________
 
-client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+client = <starlette.testclient.TestClient object at 0x000002117F10A7B0>
 
     def test_tablet_user_agent_returns_standard_nine_fields(client):
         _, payload = _page(client, TABLET_UA)
@@ -37,7 +37,7 @@ E         + mobile
 test_device.py:47: AssertionError
 _______________ test_client_hint_takes_priority_over_user_agent _______________
 
-client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+client = <starlette.testclient.TestClient object at 0x000002117F10A7B0>
 
     def test_client_hint_takes_priority_over_user_agent(client):
         _, payload = _page(
@@ -54,7 +54,7 @@ E         + full
 test_device.py:68: AssertionError
 __________________ test_save_data_downgrades_desktop_to_lite __________________
 
-client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+client = <starlette.testclient.TestClient object at 0x000002117F10A7B0>
 
     def test_save_data_downgrades_desktop_to_lite(client):
         _, payload = _page(client, DESKTOP_UA, {"Save-Data": "on"})
@@ -67,7 +67,7 @@ E         + full
 test_device.py:75: AssertionError
 _____________ test_response_varies_on_user_agent_and_client_hints _____________
 
-client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+client = <starlette.testclient.TestClient object at 0x000002117F10A7B0>
 
     def test_response_varies_on_user_agent_and_client_hints(client):
         response, _ = _page(client, DESKTOP_UA)
@@ -81,7 +81,7 @@ E         'sec-ch-ua'
 test_device.py:92: AssertionError
 __________________ test_three_width_variants_are_real_images __________________
 
-client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+client = <starlette.testclient.TestClient object at 0x000002117F10A7B0>
 
     def test_three_width_variants_are_real_images(client):
         for fmt in ("webp", "jpeg"):
@@ -98,7 +98,7 @@ E                 Use -v to get more diff
 test_media.py:25: AssertionError
 __________________ test_photo_metadata_has_srcset_and_sizes ___________________
 
-client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+client = <starlette.testclient.TestClient object at 0x000002117F10A7B0>
 
     def test_photo_metadata_has_srcset_and_sizes(client):
         desktop = client.get(
@@ -112,7 +112,7 @@ E        +  where False = isinstance('/api/media/warehouse/1080.webp', dict)
 test_media.py:34: AssertionError
 _______________ test_media_content_type_cache_control_and_etag ________________
 
-client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+client = <starlette.testclient.TestClient object at 0x000002117F10A7B0>
 
     def test_media_content_type_cache_control_and_etag(client):
         response = client.get("/api/media/cold/640.webp")
@@ -126,7 +126,7 @@ E         + image/jpeg
 test_media.py:61: AssertionError
 _____________________ test_all_variants_are_at_most_120kb _____________________
 
-client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
+client = <starlette.testclient.TestClient object at 0x000002117F10A7B0>
 
     def test_all_variants_are_at_most_120kb(client):
         assets = ("fire", "cold", "shelf", "checkout", "warehouse")
@@ -149,9 +149,9 @@ E                    +    where b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x
 test_media.py:76: AssertionError
 ____________________ test_missing_width_falls_back_to_640 _____________________
 
-client = <starlette.testclient.TestClient object at 0x000001F70F8767B0>
-app = <fastapi.applications.FastAPI object at 0x000001F70F7C97F0>
-tmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-1183/test_missing_width_falls_back_0')
+client = <starlette.testclient.TestClient object at 0x000002117F10A7B0>
+app = <fastapi.applications.FastAPI object at 0x000002117F0597F0>
+tmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-Hzj/pytest-1291/test_missing_width_falls_back_0')
 
     def test_missing_width_falls_back_to_640(client, app, tmp_path):
         target = tmp_path / "media"
@@ -187,7 +187,7 @@ FAILED test_media.py::test_photo_metadata_has_srcset_and_sizes - AssertionErr...
 FAILED test_media.py::test_media_content_type_cache_control_and_etag - Assert...
 FAILED test_media.py::test_all_variants_are_at_most_120kb - AssertionError: (...
 FAILED test_media.py::test_missing_width_falls_back_to_640 - AssertionError: ...
-10 failed, 7 passed, 1 warning in 0.36s
+10 failed, 7 passed, 1 warning in 0.40s
 === frontend verifier: 8 cases ===
 === build frontend for browser assertions ===
 
@@ -202,21 +202,21 @@ computing gzip size...
 dist/index.html                   0.46 kB │ gzip:  0.33 kB
 dist/assets/index-Ct70I347.css    5.99 kB │ gzip:  1.95 kB
 dist/assets/index-DZHlDhKh.js   152.75 kB │ gzip: 49.50 kB
-✓ built in 558ms
+✓ built in 688ms
 
  RUN  v2.1.9 D:/ClawHunt/deliverables/p19140-storecheck-crossdevice/storecheck/web
 
- × tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
-   → expected null not to be null
- × tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
-   → expected null not to be null
  ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
  × tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
    → expected null not to be null
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏 21059ms
+   → 375px 底部 tab 应可见: expected false to be true // Object.is equality
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
+   → 768px 侧栏应可见: expected false to be true // Object.is equality
  ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：1440px 顶栏可见并保留三个入口
  × tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
-   → expected 4 to be 1 // Object.is equality
- × tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：真实 Edge 三档 scrollWidth 不超过视口 4926ms
+   → mobile: expected 4 to be 1 // Object.is equality
+ × tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：真实 Edge 三档 scrollWidth 不超过视口
    → tablet: expected 1120 to be less than or equal to 768
  × tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：真实 Edge 三档可视控件宽高均不低于 44px
    → desktop: expected 37 to be greater than or equal to 44
@@ -236,31 +236,45 @@ AssertionError: expected null not to be null
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
 
  FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
-AssertionError: expected null not to be null
- ❯ tests/__verifier/layout.test.tsx:276:24
-    274|     const { container } = await renderReady();
-    275|     const bottom = container.querySelector('[data-nav="bottom-tabs"]');
-    276|     expect(bottom).not.toBeNull();
-       |                        ^
-    277|     expect(valueAtWidth(bottom as Element, 375, "display")).toBe("flex…
-    278|     const topbar = container.querySelector('[data-nav="topbar"]');
+AssertionError: 375px 底部 tab 应可见: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/__verifier/layout.test.tsx:163:61
+    161|     const { container } = await renderReady();
+    162|     const nav = browserMetrics().profiles.mobile.nav;
+    163|     expect(nav["bottom-tabs"]?.visible, "375px 底部 tab 应可见").toBe(…
+       |                                                             ^
+    164|     expect(nav["topbar"]?.visible, "375px 顶栏应隐藏").toBe(false);
+    165|     expect(nav["sidebar"]?.visible, "375px 侧栏应隐藏").toBe(false);
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
 
  FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
-AssertionError: expected null not to be null
- ❯ tests/__verifier/layout.test.tsx:287:25
-    285|     const { container } = await renderReady();
-    286|     const sidebar = container.querySelector('[data-nav="sidebar"]');
-    287|     expect(sidebar).not.toBeNull();
-       |                         ^
-    288|     expect(valueAtWidth(sidebar as Element, 768, "display")).toBe("fle…
-    289|     const topbar = container.querySelector('[data-nav="topbar"]');
+AssertionError: 768px 侧栏应可见: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/__verifier/layout.test.tsx:173:52
+    171|     const { container } = await renderReady();
+    172|     const nav = browserMetrics().profiles.tablet.nav;
+    173|     expect(nav["sidebar"]?.visible, "768px 侧栏应可见").toBe(true);
+       |                                                    ^
+    174|     expect(nav["topbar"]?.visible, "768px 顶栏应隐藏").toBe(false);
+    175|     expect(nav["bottom-tabs"]?.visible, "768px 底部 tab 应隐藏").toBe(…
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
 
  FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
-AssertionError: expected 4 to be 1 // Object.is equality
+AssertionError: mobile: expected 4 to be 1 // Object.is equality
 
 - Expected
 + Received
@@ -268,42 +282,42 @@ AssertionError: expected 4 to be 1 // Object.is equality
 - 1
 + 4
 
- ❯ tests/__verifier/layout.test.tsx:308:86
-    306|     const grid = findGridAncestor(card);
-    307|     expect(grid, "未找到承载巡检卡片的栅格容器").not.toBeNull();
-    308|     expect(columnCount(valueAtWidth(grid as Element, 375, "grid-templa…
-       |                                                                                      ^
-    309|     expect(columnCount(valueAtWidth(grid as Element, 768, "grid-templa…
-    310|     expect(columnCount(valueAtWidth(grid as Element, 1440, "grid-templ…
+ ❯ tests/__verifier/layout.test.tsx:192:53
+    190|   it("栅格列数：手机 1 列、平板 2 列、桌面 4 列", () => {
+    191|     const profiles = browserMetrics().profiles;
+    192|     expect(profiles.mobile?.grid_columns, "mobile").toBe(1);
+       |                                                     ^
+    193|     expect(profiles.tablet?.grid_columns, "tablet").toBe(2);
+    194|     expect(profiles.desktop?.grid_columns, "desktop").toBe(4);
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
 
  FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：真实 Edge 三档 scrollWidth 不超过视口
 AssertionError: tablet: expected 1120 to be less than or equal to 768
- ❯ tests/__verifier/layout.test.tsx:321:44
-    319|         expect(profile, `浏览器探针缺少 ${name}`).toBeTruthy();
-    320|         expect(profile.inner_width, name).toBeGreaterThan(0);
-    321|         expect(profile.scroll_width, name).toBeLessThanOrEqual(profile…
+ ❯ tests/__verifier/layout.test.tsx:205:44
+    203|         expect(profile, `浏览器探针缺少 ${name}`).toBeTruthy();
+    204|         expect(profile.inner_width, name).toBeGreaterThan(0);
+    205|         expect(profile.scroll_width, name).toBeLessThanOrEqual(profile…
        |                                            ^
-    322|         expect(profile.body_scroll_width, name).toBeLessThanOrEqual(pr…
-    323|       }
+    206|         expect(profile.body_scroll_width, name).toBeLessThanOrEqual(pr…
+    207|       }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
 
  FAIL  tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：真实 Edge 三档可视控件宽高均不低于 44px
 AssertionError: desktop: expected 37 to be greater than or equal to 44
- ❯ tests/__verifier/layout.test.tsx:339:52
-    337|         expect(profile.min_height, name).not.toBeNull();
-    338|         expect(profile.min_width as number, name).toBeGreaterThanOrEqu…
-    339|         expect(profile.min_height as number, name).toBeGreaterThanOrEq…
+ ❯ tests/__verifier/layout.test.tsx:223:52
+    221|         expect(profile.min_height, name).not.toBeNull();
+    222|         expect(profile.min_width as number, name).toBeGreaterThanOrEqu…
+    223|         expect(profile.min_height as number, name).toBeGreaterThanOrEq…
        |                                                    ^
-    340|         expect(profile.under44, name).toEqual([]);
-    341|       }
+    224|         expect(profile.under44, name).toEqual([]);
+    225|       }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
 
  Test Files  2 failed (2)
       Tests  6 failed | 2 passed (8)
-   Start at  06:13:56
-   Duration  6.62s (transform 147ms, setup 262ms, collect 505ms, tests 5.49s, environment 1.34s, prepare 207ms)
+   Start at  16:58:47
+   Duration  22.58s (transform 147ms, setup 272ms, collect 489ms, tests 21.40s, environment 1.38s, prepare 222ms)
 

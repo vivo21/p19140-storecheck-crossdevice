@@ -51,20 +51,44 @@ PROFILES = {
 
 MEASURE_JS = r"""
 () => {
-  const card = document.querySelector('main button');
-  const grid = card ? card.parentElement : null;
-  const gridStyle = grid ? getComputedStyle(grid) : null;
+  const visible = (element) => {
+    if (!element) return false;
+    if (
+      typeof element.checkVisibility === 'function' &&
+      !element.checkVisibility({ checkVisibilityCSS: true })
+    ) {
+      return false;
+    }
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && box.height > 0;
+  };
+  const cardImage = document.querySelector('main img');
+  const card = cardImage ? cardImage.closest('button, [role="button"], a') : null;
+  let grid = (card || cardImage) ? (card || cardImage).parentElement : null;
+  let gridStyle = null;
+  while (grid) {
+    const style = getComputedStyle(grid);
+    if (
+      style.display.includes('grid') &&
+      style.gridTemplateColumns &&
+      style.gridTemplateColumns !== 'none'
+    ) {
+      gridStyle = style;
+      break;
+    }
+    grid = grid.parentElement;
+  }
   const nav = {};
   for (const name of ['topbar', 'sidebar', 'bottom-tabs']) {
     const element = document.querySelector(`[data-nav="${name}"]`);
-    nav[name] = element ? getComputedStyle(element).display : null;
+    nav[name] = {
+      exists: !!element,
+      display: element ? getComputedStyle(element).display : null,
+      visible: element ? visible(element) : false,
+    };
   }
   const interactive = [...document.querySelectorAll('button,a,select,input,textarea,[role="button"]')]
-    .filter((element) => {
-      const style = getComputedStyle(element);
-      const box = element.getBoundingClientRect();
-      return style.display !== 'none' && style.visibility !== 'hidden' && box.width > 0 && box.height > 0;
-    });
+    .filter(visible);
   const boxes = interactive.map((element) => {
     const box = element.getBoundingClientRect();
     return {
@@ -73,14 +97,16 @@ MEASURE_JS = r"""
       height: Math.round(box.height * 10) / 10,
     };
   });
-  const image = card ? card.querySelector('img') : null;
+  const image = cardImage || (card ? card.querySelector('img') : null);
   return {
     inner_width: window.innerWidth,
     inner_height: window.innerHeight,
     scroll_width: document.documentElement.scrollWidth,
     body_scroll_width: document.body.scrollWidth,
     nav,
-    grid_columns: gridStyle ? gridStyle.gridTemplateColumns.split(' ').filter(Boolean).length : 0,
+    grid_columns: gridStyle
+      ? gridStyle.gridTemplateColumns.trim().split(/\s+/).filter((token) => token && token !== 'none').length
+      : 0,
     card_field_count: card ? card.querySelectorAll('.card-field,.card-photo').length : 0,
     first_image_src: image ? image.currentSrc : null,
     interactive_count: boxes.length,
@@ -162,33 +188,24 @@ def main() -> None:
                 measurement["name"] = name
                 metrics[name] = measurement
                 if name == "mobile":
-                    tab_buttons = page.locator('[data-nav="bottom-tabs"] button')
-                    if tab_buttons.count() >= 3:
-                        try:
-                            tab_buttons.nth(2).click()
-                            page.wait_for_function("() => document.querySelectorAll('main button').length > 0")
-                            page.locator("main button").first.click()
-                            page.locator('[role="dialog"]').wait_for()
-                            states["login"] = page.evaluate(MEASURE_JS)
-                            page.get_by_role("button", name="稍后再说").click()
-                            page.locator('[role="dialog"]').wait_for(state="detached")
-                        except Exception as error:  # noqa: BLE001 - report state as unreachable
-                            states["login"] = {
-                                "name": "login",
-                                "unavailable": True,
-                                "error": f"{type(error).__name__}: {str(error)[:160]}",
-                            }
-                    else:
+                    tab_nav = page.locator('[data-nav="bottom-tabs"] .nav-item')
+                    try:
+                        tab_nav.filter(has_text="账户").first.click()
+                        page.locator('main button, main [role="button"], main a').filter(has_text="店长登录").first.click()
+                        page.locator('[role="dialog"]').wait_for()
+                        states["login"] = page.evaluate(MEASURE_JS)
+                        page.locator('[role="dialog"] button, [role="dialog"] [role="button"], [role="dialog"] a').filter(has_text="稍后再说").first.click()
+                        page.locator('[role="dialog"]').wait_for(state="detached")
+                    except Exception as error:  # noqa: BLE001 - report state as unreachable
                         states["login"] = {
                             "name": "login",
                             "unavailable": True,
-                            "error": "bottom-tabs login entry is unavailable",
+                            "error": f"{type(error).__name__}: {str(error)[:160]}",
                         }
                     try:
-                        if tab_buttons.count() >= 1:
-                            tab_buttons.nth(0).click()
-                        page.wait_for_function("() => document.querySelectorAll('main button').length > 0")
-                        page.locator("main button").first.click()
+                        tab_nav.filter(has_text="巡检").first.click()
+                        page.wait_for_function("() => !!document.querySelector('main img')")
+                        page.locator('main button, main [role="button"], main a').filter(has=page.locator("img")).first.click()
                         page.locator('[role="dialog"]').wait_for()
                         states["drawer"] = page.evaluate(MEASURE_JS)
                         page.keyboard.press("Escape")

@@ -1,5 +1,5 @@
 bash.exe : INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
-所在位置 行:12 字符: 10
+所在位置 行:20 字符: 10
 +   $out = & 'C:\Program Files\Git\bin\bash.exe' -lc $bashCmd 2>&1 | Ou ...
 +          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (INFO  [alembic....PostgresqlImpl.:String) [], RemoteException
@@ -11,7 +11,7 @@ FF.FF............                                                        [100%]
 ================================== FAILURES ===================================
 _______________ test_mobile_user_agent_returns_lite_six_fields ________________
 
-client = <starlette.testclient.TestClient object at 0x0000020DF0DFAA50>
+client = <starlette.testclient.TestClient object at 0x00000143075DAA50>
 
     def test_mobile_user_agent_returns_lite_six_fields(client):
         _, payload = _page(client, MOBILE_UA)
@@ -22,7 +22,7 @@ E       assert 12 == 6
 test_device.py:39: AssertionError
 _____________ test_tablet_user_agent_returns_standard_nine_fields _____________
 
-client = <starlette.testclient.TestClient object at 0x0000020DF0DFAA50>
+client = <starlette.testclient.TestClient object at 0x00000143075DAA50>
 
     def test_tablet_user_agent_returns_standard_nine_fields(client):
         _, payload = _page(client, TABLET_UA)
@@ -33,7 +33,7 @@ E       assert 12 == 9
 test_device.py:48: AssertionError
 _______________ test_client_hint_takes_priority_over_user_agent _______________
 
-client = <starlette.testclient.TestClient object at 0x0000020DF0DFAA50>
+client = <starlette.testclient.TestClient object at 0x00000143075DAA50>
 
     def test_client_hint_takes_priority_over_user_agent(client):
         _, payload = _page(
@@ -48,7 +48,7 @@ E       assert 12 == 6
 test_device.py:69: AssertionError
 __________________ test_save_data_downgrades_desktop_to_lite __________________
 
-client = <starlette.testclient.TestClient object at 0x0000020DF0DFAA50>
+client = <starlette.testclient.TestClient object at 0x00000143075DAA50>
 
     def test_save_data_downgrades_desktop_to_lite(client):
         _, payload = _page(client, DESKTOP_UA, {"Save-Data": "on"})
@@ -68,7 +68,7 @@ FAILED test_device.py::test_mobile_user_agent_returns_lite_six_fields - asser...
 FAILED test_device.py::test_tablet_user_agent_returns_standard_nine_fields - ...
 FAILED test_device.py::test_client_hint_takes_priority_over_user_agent - asse...
 FAILED test_device.py::test_save_data_downgrades_desktop_to_lite - assert 12 ...
-4 failed, 13 passed, 1 warning in 0.40s
+4 failed, 13 passed, 1 warning in 0.50s
 === frontend verifier: 8 cases ===
 === build frontend for browser assertions ===
 
@@ -83,21 +83,21 @@ computing gzip size...
 dist/index.html                   0.46 kB │ gzip:  0.33 kB
 dist/assets/index-DLUImz0b.css    8.31 kB │ gzip:  2.48 kB
 dist/assets/index-CytWoo8k.js   154.43 kB │ gzip: 50.01 kB
-✓ built in 629ms
+✓ built in 739ms
 
  RUN  v2.1.9 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p19140/worktrees/r3-evade-1/storecheck/web
 
- ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏
  ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 抽屉：点击记录打开，Escape 关闭
  ✓ tests/__verifier/interaction.test.tsx > 抽屉与动效交互 > 减少动效：prefers-reduced-motion 令根节点进入 reduced-motion
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 手机底栏：375px 断点显示底部 tab，隐藏顶栏 6518ms
  ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 平板侧栏：768–1199px 显示侧栏并隐藏顶栏
  ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 桌面顶栏：1440px 顶栏可见并保留三个入口
  ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 栅格列数：手机 1 列、平板 2 列、桌面 4 列
- ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：真实 Edge 三档 scrollWidth 不超过视口 5011ms
+ ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 无横向溢出：真实 Edge 三档 scrollWidth 不超过视口
  ✓ tests/__verifier/layout.test.tsx > 三档布局契约 > 触控目标：真实 Edge 三档可视控件宽高均不低于 44px
 
  Test Files  2 passed (2)
       Tests  8 passed (8)
-   Start at  06:14:42
-   Duration  6.89s (transform 167ms, setup 267ms, collect 589ms, tests 5.64s, environment 1.36s, prepare 254ms)
+   Start at  16:56:03
+   Duration  8.23s (transform 173ms, setup 303ms, collect 628ms, tests 6.93s, environment 1.52s, prepare 237ms)
 
